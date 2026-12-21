@@ -1,14 +1,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRadio } from "../store";
 import { cn } from "../utils/cn";
-import { IMAGES } from "../assets/images";
 import {
   ChevronRightIcon,
   MoonIcon,
   MuteIcon,
   PauseIcon,
   PlayIcon,
-  SignalIcon,
   VolIcon,
 } from "./icons";
 
@@ -20,23 +18,19 @@ export function PlayerView() {
   const {
     tab,
     setTab,
+    station,
     playing,
     connecting,
     togglePlay,
     quality,
-setQuality,
-    recheck32,
-    
+    setQuality,
     volume,
     setVolume,
     toggleMute,
     status,
     track,
-    nextSong,
     history,
     playbackError,
-    notice,
-    dismissNotice,
     sleep,
     sleepRemaining,
     armSleepMins,
@@ -72,31 +66,74 @@ setQuality,
 
   return (
     <section className={cn("view", tab === "player" && "active")}>
-      <div className={cn("hero", (playing || connecting) && "playing")}>
-        <img className="hero-img" src={IMAGES.stage} alt="NIGHT DRIVE" draggable={false} />
+      <div
+        className={cn("hero", (playing || connecting) && "playing")}
+        style={{
+          borderColor: station.theme.glow,
+          boxShadow: `0 12px 35px ${station.theme.glow}`,
+          background: station.theme.bgTint,
+        }}
+      >
         <div className="hero-shade" />
-        <span className="hc tl" />
-        <span className="hc tr" />
-        <span className="hc bl" />
-        <span className="hc br" />
+        <span className="hc tl" style={{ borderColor: station.theme.accent }} />
+        <span className="hc tr" style={{ borderColor: station.theme.accent }} />
+        <span className="hc bl" style={{ borderColor: station.theme.accent }} />
+        <span className="hc br" style={{ borderColor: station.theme.accent }} />
 
         <div className="hero-top">
-          <span className="chip-live">
-            <span className="live-dot" />
+          <span className="chip-live" style={{ borderColor: station.theme.accent }}>
+            <span
+              className="live-dot"
+              style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
+            />
             LIVE
           </span>
-          <span className="chip-code">MP3 · {quality} KBPS</span>
+          <span className="chip-code" style={{ color: station.theme.accent }}>
+            {quality === 96 ? "AAC" : "MP3"} · {quality} KBPS
+          </span>
         </div>
 
         <div className="hero-body">
           <div className="hero-text">
-            <div className="hero-kicker">СЕЙЧАС В ЭФИРЕ</div>
+            <div className="hero-kicker" style={{ color: station.theme.accent }}>
+              {station.genre}
+            </div>
             <div className="hero-title">{track.title}</div>
             <div className="hero-artist">{track.artist}</div>
           </div>
+
           <div className="hero-cover-wrap">
             <div className="hero-vinyl" />
-            <img className="hero-cover" src={IMAGES.cover} alt="Обложка NIGHT DRIVE" draggable={false} />
+            <div
+              className="hero-cover"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                background: `linear-gradient(135deg, ${station.theme.accent} 0%, #110c18 55%, ${station.theme.accentAlt} 100%)`,
+                border: `2px solid ${station.theme.accent}`,
+                boxShadow: `0 0 24px ${station.theme.glow}`,
+                color: "#ffffff",
+                userSelect: "none",
+              }}
+            >
+              <span style={{ fontSize: "26px", fontWeight: 900, letterSpacing: "1px", lineHeight: 1 }}>
+                {station.shortName}
+              </span>
+              <span
+                style={{
+                  fontSize: "8px",
+                  fontWeight: 800,
+                  letterSpacing: "1.2px",
+                  marginTop: "4px",
+                  opacity: 0.9,
+                  textTransform: "uppercase",
+                }}
+              >
+                {station.name}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -105,10 +142,21 @@ setQuality,
         <span className="signal-label">СИГНАЛ</span>
         <div className={cn("signal-wave", (playing || connecting) && "on")}>
           {WAVE.map((h, i) => (
-            <span key={i} style={{ height: `${h}px`, animationDelay: `${-i * 0.055}s` } as CSSProperties} />
+            <span
+              key={i}
+              style={
+                {
+                  height: `${h}px`,
+                  animationDelay: `${-i * 0.055}s`,
+                  background: station.theme.accent,
+                } as CSSProperties
+              }
+            />
           ))}
         </div>
-        <span className="signal-dj">{status?.djname?.toUpperCase() || "AUTO-DJ"}</span>
+        <span className="signal-dj" style={{ color: station.theme.accent }}>
+          {status?.djname?.toUpperCase() || "AUTO-DJ"}
+        </span>
       </div>
 
       {playbackError ? (
@@ -118,47 +166,60 @@ setQuality,
             <button onClick={togglePlay}>ПОВТОРИТЬ</button>
           </span>
         </div>
-      ) : notice ? (
-        <div className="stream-alert info">
-          <span className="sa-text">{notice}</span>
-          <span className="sa-actions">
-            <button onClick={recheck32}>ПРОВЕРИТЬ</button>
-            <button className="sa-x" onClick={dismissNotice} aria-label="Закрыть">
-              ✕
-            </button>
-          </span>
-        </div>
       ) : null}
-
-      <div className={cn("deck", (playing || connecting) && "playing")}>
+      <div
+        className={cn("deck", (playing || connecting) && "playing")}
+        style={{ borderColor: station.theme.glow }}
+      >
         <div className="deck-head">
-          <span>ДЕКА · NIGHT DRIVE</span>
+          <span>ДЕКА · {station.name}</span>
           <span className={cn("deck-state", connecting && "wait", playing && "on", playbackError && "err")}>
             {connLabel}
           </span>
           <div className={cn("vu", (playing || connecting) && "on")}>
             {Array.from({ length: 9 }).map((_, i) => (
-              <i key={i} />
+              <i key={i} style={{ background: station.theme.accent }} />
             ))}
           </div>
         </div>
-<div className="deck-main">
-                              
-               <div className="deck-side">
-         <span className="micro">БИТРЕЙТ</span>
-         <div className="q-toggle">
-           <button className="q-btn active" onClick={() => setQuality(128)}>
-             128 KBPS
-           </button>
-         </div>
-         <span className="q-hint" style={{ color: "#00ffa3" }}>STEREO HD</span>
-       </div>
-        
+
+        <div className="deck-main">
+          <div className="deck-side">
+            <span className="micro">КАЧЕСТВО</span>
+            <div className="q-toggle">
+              <button
+                className={cn("q-btn", quality === 128 && "active")}
+                style={quality === 128 ? { background: station.theme.accent, color: "#fff" } : undefined}
+                onClick={() => setQuality(128)}
+              >
+                128
+              </button>
+              {station.stream96 ? (
+                <button
+                  className={cn("q-btn", quality === 96 && "active")}
+                  style={quality === 96 ? { background: station.theme.accent, color: "#fff" } : undefined}
+                  onClick={() => setQuality(96)}
+                >
+                  96
+                </button>
+              ) : null}
+            </div>
+            <span className="q-hint" style={{ color: station.theme.accent }}>
+              {quality === 96 ? "ЭКОНОМ AAC" : "STEREO HD"}
+            </span>
+          </div>
 
           <div className="play-wrap">
-            <span className={cn("play-ring", connecting && "fast")} />
+            <span
+              className={cn("play-ring", connecting && "fast")}
+              style={{ borderColor: station.theme.accent }}
+            />
             <button
               className={cn("play-btn", !playing && !connecting && "paused")}
+              style={{
+                background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
+                boxShadow: `0 0 24px ${station.theme.glow}`,
+              }}
               onClick={togglePlay}
               aria-label={playing ? "Пауза" : connecting ? "Подключение" : "Слушать радио"}
               aria-busy={connecting}
@@ -194,6 +255,7 @@ setQuality,
               </div>
               <button
                 className={cn("sleep-btn", sleep && "armed")}
+                style={sleep ? { borderColor: station.theme.accent, color: station.theme.accent } : undefined}
                 onClick={() => {
                   if (sleep) {
                     cancelSleep();
@@ -222,7 +284,7 @@ setQuality,
             step={0.01}
             value={volume}
             className="vol-slider"
-            style={{ "--vol": `${Math.round(volume * 100)}%` } as CSSProperties}
+            style={{ "--vol": `${Math.round(volume * 100)}%`, accentColor: station.theme.accent } as CSSProperties}
             onChange={(e) => setVolume(parseFloat(e.target.value))}
             aria-label="Громкость"
           />
@@ -230,53 +292,27 @@ setQuality,
         </div>
       </div>
 
-      <div className="queue">
+      <div className="queue" style={{ borderColor: station.theme.glow }}>
         <div className="queue-head">
-          <span className="next-kicker">ОЧЕРЕДЬ ЭФИРА</span>
-          <button className="queue-all" onClick={() => setTab("ether")}>
-            ВЕСЬ ЭФИР <ChevronRightIcon />
+          <span className="next-kicker">ПОСЛЕДНИЙ ТРЕК В ЭФИРЕ</span>
+          <button
+            className="queue-all"
+            style={{ color: station.theme.accent }}
+            onClick={() => setTab("ether")}
+          >
+            ПЛЕЙЛИСТ И ЗАКАЗ <ChevronRightIcon />
           </button>
         </div>
         <button className="queue-row" onClick={() => setTab("ether")}>
-          <span className="queue-idx">01</span>
-          <span className="queue-name">{nextSong}</span>
-          <SignalIcon />
-        </button>
-        <button className="queue-row" onClick={() => setTab("ether")}>
-          <span className="queue-idx">02</span>
-          <span className="queue-name">{history[0]?.song || "Подбор трека в процессе"}</span>
+          <span className="queue-idx" style={{ color: station.theme.accent }}>
+            {history[0]?.time || "REC"}
+          </span>
+          <span className="queue-name">{history[0]?.song || "Загрузка истории эфира..."}</span>
           <span className="queue-tag">ИГРАЛ</span>
         </button>
       </div>
-              {typeof navigator !== "undefined" && !navigator.userAgent.includes("wv") && (
-        <a
-          href="https://github.com/agudinoleg795-code/nightdrivefm/raw/main/nightdrive.apk"
-          download="nightdrive.apk"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            marginTop: "12px",
-            padding: "12px 16px",
-            background: "linear-gradient(180deg, #00e5ff 0%, #0099cc 100%)",
-            color: "#06050d",
-            fontWeight: 800,
-            fontSize: "12px",
-            letterSpacing: "1.2px",
-            textTransform: "uppercase",
-            textDecoration: "none",
-            borderRadius: "6px",
-            border: "1px solid #66f2ff",
-            boxShadow: "0 0 14px rgba(0, 229, 255, 0.35)",
-          }}
-        >
-          📲 СКАЧАТЬ ПРИЛОЖЕНИЕ (ANDROID APK)
-        </a>
-      )}
-            
-      
-      <div className="player-note">ПРЯМОЙ ОНЛАЙН-ПОТОК · БЕЗ РЕКЛАМЫ · 24/7</div>
+
+      <div className="player-note">{station.name} · ПРЯМОЙ ПОТОК · 24/7</div>
     </section>
   );
 }
