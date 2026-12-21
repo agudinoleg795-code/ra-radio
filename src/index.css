@@ -458,7 +458,7 @@ input {
 }
 
 .hero::before {
-  content: "ND";
+  content: "RA";
   position: absolute;
   z-index: 2;
   right: 6px;
@@ -2154,7 +2154,7 @@ input {
 }
 
 .poster::after {
-  content: "ND";
+  content: "RA";
   position: absolute;
   z-index: 2;
   right: 8px;
