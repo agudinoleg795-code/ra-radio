@@ -101,10 +101,10 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (effectiveQ !== q) setQualityState(128);
 
     const base = getStationStreamUrl(st, effectiveQ);
-    const sep = base.includes("?") ? "&" : "?";
     a.pause();
-    a.src = `${base}${sep}_t=${Date.now()}`;
+    a.src = base;
     a.load();
+    
     a.play().catch(() => {
       if (!intentRef.current) return;
       setConnecting(false);
