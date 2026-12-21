@@ -49,16 +49,19 @@ jobs:
           from PIL import Image
           import glob
 
-          img = Image.open("src/assets/logo.png").convert("RGBA")
-          w, h = img.size
-          pad_x = int(w * 0.07)
-          pad_y = int(h * 0.07)
-          img = img.crop((pad_x, pad_y, w - pad_x, h - pad_y))
+          src = Image.open("src/assets/logo.png").convert("RGBA")
+          w, h = src.size
+          src = src.crop((int(w * 0.08), int(h * 0.08), int(w * 0.92), int(h * 0.92)))
+
+          img = Image.new("RGBA", (1024, 1024), (8, 5, 9, 255))
+          inner = src.resize((780, 780), Image.LANCZOS)
+          img.paste(inner, (122, 122), inner)
 
           for p in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.png"):
               s = Image.open(p).size
               img.resize(s, Image.LANCZOS).save(p)
           '
+
           mkdir -p android/app/src/main/res/xml
           cat << 'EOF' > android/app/src/main/res/xml/network_security_config.xml
           <?xml version="1.0" encoding="utf-8"?>
