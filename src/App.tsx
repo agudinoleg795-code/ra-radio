@@ -48,6 +48,14 @@ function Shell() {
           background: none !important;
           background-image: none !important;
         }
+        .poster-overlay,
+        .dock::before {
+          display: none !important;
+        }
+        .deck-state.on {
+          color: ${station.theme.accent} !important;
+        }
+        
 
         .topbar .mark {
           background: linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt}) !important;
