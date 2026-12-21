@@ -20,7 +20,7 @@ jobs:
 
       - name: Install and build web
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/browser
           npm run build
 
       - name: Setup Capacitor Android & RA Icon
