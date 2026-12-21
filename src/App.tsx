@@ -55,6 +55,12 @@ function Shell() {
         .deck-state.on {
           color: ${station.theme.accent} !important;
         }
+          :root, .page-bg, .app-shell {
+          --orange: ${station.theme.accent} !important;
+          --amber: ${station.theme.accentAlt} !important;
+          --cyan: ${station.theme.accent} !important;
+          --accent: ${station.theme.accent} !important;
+        }
         
 
         .topbar .mark {
