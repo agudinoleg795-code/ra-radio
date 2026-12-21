@@ -41,6 +41,9 @@ function Shell() {
         /* Перебиваем старые сине-розовые стили Night Drive */
         .hero::before,
         .hero::after,
+        .hero-bg,
+        .hero-img,
+        
         .hero-shade {
           background: none !important;
           background-image: none !important;
