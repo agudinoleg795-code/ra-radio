@@ -86,7 +86,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   if (!audioRef.current && typeof Audio !== "undefined") {
     const a = new Audio();
     a.preload = "none";
-    a.crossOrigin = "anonymous";
+    
     audioRef.current = a;
   }
 
