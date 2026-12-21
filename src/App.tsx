@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
-import { RadioProvider } from "./store";
-import { useChat } from "./hooks/useChat";
-import { BottomNav, MiniPlayer, NickModal, TopBar } from "./components/chrome";
+import { RadioProvider, useRadio } from "./store";
+import { BottomNav, MiniPlayer, TopBar } from "./components/chrome";
 import { PlayerView } from "./components/player";
-import { BunkerView, ChatView, EtherView } from "./components/views";
-import { getNick, saveNick } from "./lib/chat";
-import { IMAGES } from "./assets/images";
-import { RequestsBox } from "./components/RequestsBox";
+import { EtherView, InfoView } from "./components/views";
+
 function useIsWideOrLandscape() {
   const [isWide, setIsWide] = useState(() =>
     typeof window !== "undefined"
@@ -29,43 +26,39 @@ function useIsWideOrLandscape() {
 }
 
 function Shell() {
-  const chat = useChat();
-  const [nick, setNick] = useState(() => getNick());
-  const [nickOpen, setNickOpen] = useState(false);
+  const { station } = useRadio();
   const isDesktop = useIsWideOrLandscape();
 
   return (
-    <div className="page-bg" style={{ backgroundImage: `url(${IMAGES.bg})` }}>
+    <div
+      className="page-bg"
+      style={{
+        background: station.theme.bgTint,
+        transition: "background 0.45s ease",
+      }}
+    >
       <style>{`
         @media (min-width: 1024px), (min-width: 560px) and (orientation: landscape) {
           .app-shell.desktop-mode {
-            max-width: 1480px !important;
+            max-width: 1380px !important;
             width: 100% !important;
             height: 100dvh !important;
             margin: 0 auto !important;
             display: flex !important;
             flex-direction: column !important;
             overflow: hidden !important;
-            border-left: 1px solid rgba(0, 229, 255, 0.2);
-            border-right: 1px solid rgba(0, 229, 255, 0.2);
+            border-left: 1px solid ${station.theme.glow};
+            border-right: 1px solid ${station.theme.glow};
           }
 
           .desktop-grid {
             display: grid !important;
-            grid-template-columns: 1.15fr 1fr 1.15fr;
-            gap: 10px;
-            padding: 10px;
+            grid-template-columns: 1.05fr 1fr 1fr;
+            gap: 14px;
+            padding: 14px;
             flex: 1;
             min-height: 0;
             overflow: hidden;
-          }
-
-          @media (min-width: 1024px) {
-            .desktop-grid {
-              grid-template-columns: 390px 1fr 400px;
-              gap: 16px;
-              padding: 16px;
-            }
           }
 
           .desktop-col {
@@ -77,7 +70,7 @@ function Shell() {
             overflow-y: auto;
             padding-right: 2px;
             scrollbar-width: thin;
-            scrollbar-color: rgba(0, 229, 255, 0.4) transparent;
+            scrollbar-color: ${station.theme.accent} transparent;
           }
 
           .desktop-col > * {
@@ -90,15 +83,8 @@ function Shell() {
             padding-bottom: 0 !important;
             min-width: 0 !important;
           }
-
-          .desktop-col-chat > * {
-            flex: 1 !important;
-            height: 100% !important;
-            min-height: 0 !important;
-          }
         }
 
-        /* Компактный режим ТОЛЬКО для невысоких горизонтальных экранов (телефон набок) */
         @media (max-height: 550px) and (orientation: landscape) {
           .topbar {
             padding: 4px 10px !important;
@@ -115,79 +101,31 @@ function Shell() {
           .topbar .mark {
             width: 28px !important;
             height: 28px !important;
-            font-size: 14px !important;
+            font-size: 13px !important;
           }
           .topbar .brand-name {
-            font-size: 16px !important;
+            font-size: 15px !important;
           }
-
           .desktop-grid {
             gap: 6px !important;
             padding: 6px !important;
           }
-
-          /* Компактная шапка чата */
-          .chat-top {
-            padding: 4px 8px !important;
-            margin-bottom: 4px !important;
-          }
-          .chat-title {
-            font-size: 15px !important;
-            line-height: 1.1 !important;
-          }
-          .chat-sub {
-            display: none !important;
-          }
-          .nick-card {
-            padding: 4px 8px !important;
-            margin-bottom: 4px !important;
-            min-height: 0 !important;
-          }
-          .nick-card .avatar {
-            width: 24px !important;
-            height: 24px !important;
-            font-size: 11px !important;
-          }
-          .nick-card .lbl {
-            display: none !important;
-          }
-          .nick-card .nick {
-            font-size: 12px !important;
-          }
-          .nick-card .change-btn {
-            padding: 3px 8px !important;
-            font-size: 10px !important;
-          }
         }
-             
-      
-     `}</style>
-      
+      `}</style>
 
       <div className={`app-shell ${isDesktop ? "desktop-mode" : ""}`}>
-        <TopBar online={chat.online} />
+        <TopBar />
 
         {isDesktop ? (
           <main className="desktop-grid">
-            {/* Левая колонка: Плеер */}
-            <section className="desktop-col desktop-col-player">
+            <section className="desktop-col">
               <PlayerView />
             </section>
-
-            {/* Центральная колонка: Эфир + Досье Бункера */}
-            <section className="desktop-col desktop-col-center">
-              <EtherView /><RequestsBox />
-              <BunkerView online={chat.online} />
+            <section className="desktop-col">
+              <EtherView />
             </section>
-
-            {/* Правая колонка: Рация (Чат) */}
-            <section className="desktop-col desktop-col-chat">
-              <ChatView
-                chat={chat}
-                nick={nick}
-                onChangeNick={() => setNickOpen(true)}
-                online={chat.online}
-              />
+            <section className="desktop-col">
+              <InfoView />
             </section>
           </main>
         ) : (
@@ -195,28 +133,13 @@ function Shell() {
             <main className="views">
               <PlayerView />
               <EtherView />
-              <ChatView
-                chat={chat}
-                nick={nick}
-                onChangeNick={() => setNickOpen(true)}
-                online={chat.online}
-              />
-              <BunkerView online={chat.online} />
+              <InfoView />
             </main>
 
             <MiniPlayer />
             <BottomNav />
           </>
         )}
-
-        <NickModal
-          open={nickOpen}
-          onClose={() => setNickOpen(false)}
-          onSave={(n) => {
-            saveNick(n);
-            setNick(n);
-          }}
-        />
       </div>
     </div>
   );
