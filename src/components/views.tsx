@@ -1,3 +1,4 @@
+import { Browser } from "@capacitor/browser";
 import { useState } from "react";
 import { useRadio } from "../store";
 import { getStationStreamUrl, isOnAir, STATION_LIST } from "../lib/radio";
@@ -295,6 +296,11 @@ export function InfoView() {
                   href={st.vkUrl}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void Browser.open({ url: st.vkUrl });
+                  }}
+                  
                   style={{
                     padding: "6px 10px",
                     borderRadius: "6px",
