@@ -337,16 +337,8 @@ export function InfoView() {
         </div>
       </div>
 
-      <button
-        className={cn("copy-btn", copied && "done")}
-        style={{ borderColor: station.theme.accent }}
-        onClick={copy}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-        {copied ? "Ссылка скопирована" : `Скопировать поток ${station.name}`}
-      </button>
-      <div className="stream-url">{url}</div>
-
+      
+      
       <div className="footer-note">РАДИОСЕТЬ RA · РОК АТАКА · SiNTEZI · IRIDIUM · NEVERMIND</div>
     </section>
   );
