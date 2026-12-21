@@ -90,7 +90,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     audioRef.current = a;
   }
 
-  const startStream = useCallback((st: StationConfig, q: Quality) => {
+    const startStream = useCallback(async (st: StationConfig, q: Quality) => {
     const a = audioRef.current;
     if (!a) return;
     intentRef.current = true;
@@ -100,11 +100,26 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const effectiveQ: Quality = q === 96 && !st.stream96 ? 128 : q;
     if (effectiveQ !== q) setQualityState(128);
 
-    const base = getStationStreamUrl(st, effectiveQ);
+    let streamToPlay = getStationStreamUrl(st, effectiveQ);
+
+    try {
+      const freshStatus = await fetchStatus(st);
+      if (!intentRef.current) return;
+      setStatus(freshStatus);
+      const found =
+        freshStatus.streams?.find((s) => Number(s.kbps) === effectiveQ && s.url)?.url ||
+        freshStatus.streams?.find((s) => s.url)?.url;
+      if (found) {
+        streamToPlay = found.startsWith("//") ? `https:${found}` : found;
+      }
+    } catch {
+      /* fallback to default url */
+    }
+
+    if (!intentRef.current) return;
     a.pause();
-    a.src = base;
+    a.src = streamToPlay;
     a.load();
-    
     a.play().catch(() => {
       if (!intentRef.current) return;
       setConnecting(false);
