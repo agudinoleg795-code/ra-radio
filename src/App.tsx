@@ -38,6 +38,61 @@ function Shell() {
       }}
     >
       <style>{`
+        /* Перебиваем старые сине-розовые стили Night Drive */
+        .hero::before,
+        .hero::after,
+        .hero-shade {
+          background: none !important;
+          background-image: none !important;
+        }
+
+        .topbar .mark {
+          background: linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt}) !important;
+          box-shadow: 0 0 14px ${station.theme.glow} !important;
+          color: #ffffff !important;
+        }
+
+        /* Ровные 3 колонки в нижнем меню без пустоты справа */
+        .bottom-nav {
+          display: grid !important;
+          grid-template-columns: repeat(3, 1fr) !important;
+          width: 100% !important;
+        }
+
+        .bottom-nav .nav-item {
+          width: 100% !important;
+          justify-content: center !important;
+        }
+
+        .bottom-nav .nav-item.active {
+          background: ${station.theme.badgeBg} !important;
+          color: ${station.theme.accent} !important;
+          border-top: 2px solid ${station.theme.accent} !important;
+        }
+
+        .bottom-nav .nav-item.active svg {
+          color: ${station.theme.accent} !important;
+          stroke: ${station.theme.accent} !important;
+        }
+
+        .vol-slider::-webkit-slider-runnable-track {
+          background: linear-gradient(90deg, ${station.theme.accent} var(--vol, 85%), rgba(255,255,255,0.12) var(--vol, 85%)) !important;
+        }
+
+        /* Контрастная кнопка Play с белым значком */
+        .play-btn {
+          background: radial-gradient(circle at 30% 30%, #241926, #0d0a12) !important;
+          border: 3px solid ${station.theme.accent} !important;
+          box-shadow: 0 0 24px ${station.theme.glow}, inset 0 0 14px ${station.theme.glow} !important;
+          color: #ffffff !important;
+        }
+
+        .play-btn svg {
+          color: #ffffff !important;
+          fill: #ffffff !important;
+          filter: drop-shadow(0 0 6px ${station.theme.accent});
+        }
+
         @media (min-width: 1024px), (min-width: 560px) and (orientation: landscape) {
           .app-shell.desktop-mode {
             max-width: 1380px !important;
