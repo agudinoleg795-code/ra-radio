@@ -1,3 +1,4 @@
+import { CapacitorHttp } from "@capacitor/core";
 export type StationId = "rockataka" | "sintezi" | "iridium" | "nevermind";
 export type Quality = 128 | 96;
 
@@ -138,10 +139,20 @@ export interface RadioStatus {
 }
 
 export async function fetchStatus(station: StationConfig): Promise<RadioStatus> {
-  const res = await fetch(`${station.statusUrl}?_=${Date.now()}`);
+  const url = `${station.statusUrl}?_=${Date.now()}`;
+  try {
+    const res = await CapacitorHttp.get({ url });
+    if (res.data) {
+      return (typeof res.data === "string" ? JSON.parse(res.data) : res.data) as RadioStatus;
+    }
+  } catch {
+    /* fallback */
+  }
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`status ${res.status}`);
   return (await res.json()) as RadioStatus;
 }
+
 
 export function getStationStreamUrl(station: StationConfig, q: Quality): string {
   if (q === 96 && station.stream96) return station.stream96;
