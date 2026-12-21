@@ -272,6 +272,8 @@ export function InfoView() {
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: "8px",
+                  overflow: "hidden",
+                  
                   padding: "10px",
                   borderRadius: "8px",
                   background: active ? st.theme.badgeBg : "rgba(255,255,255,0.03)",
@@ -302,6 +304,8 @@ export function InfoView() {
                     fontSize: "10px",
                     textDecoration: "none",
                     whiteSpace: "nowrap",
+                    flexShrink: 0,
+                                        
                   }}
                 >
                   ВК ГРУППА ↗
