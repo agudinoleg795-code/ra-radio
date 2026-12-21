@@ -20,17 +20,21 @@ jobs:
 
       - name: Install and build web
         run: |
-          npm ci
+          npm install @capacitor/core @capacitor/cli @capacitor/android
           npm run build
 
       - name: Setup Capacitor Android & RA Icon
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-           cat << 'EOF' > capacitor.config.json
+          cat << 'EOF' > capacitor.config.json
           {
             "appId": "ru.rokataka.radio",
             "appName": "Рок Атака",
             "webDir": "dist",
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": true
+              }
+            },
             "server": {
               "androidScheme": "http",
               "cleartext": true,
@@ -38,7 +42,6 @@ jobs:
             }
           }
           EOF
-          
           npx cap add android
           pip install Pillow
           python3 -c '
@@ -76,7 +79,18 @@ jobs:
               s = Image.open(p).size
               img.resize(s, Image.LANCZOS).save(p)
           '
-          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/xml
+          cat << 'EOF' > android/app/src/main/res/xml/network_security_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true">
+                  <trust-anchors>
+                      <certificates src="system" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          EOF
+          sed -i 's/<application/<application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml\/network_security_config"/g' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build Signed Release APK
