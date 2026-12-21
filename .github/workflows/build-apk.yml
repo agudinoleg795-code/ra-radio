@@ -23,32 +23,64 @@ jobs:
           npm ci
           npm run build
 
-      - name: Setup Capacitor Android
+      - name: Setup Capacitor Android & RA Icon
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "NightDrive FM" "com.nightdrive.fm" --web-dir dist
-          npx cap add android 
+          npx cap init "Рок Атака" "ru.rokataka.radio" --web-dir dist
+          npx cap add android
           pip install Pillow
           python3 -c '
-          from PIL import Image
+          from PIL import Image, ImageDraw, ImageFont
           import glob
-          img = Image.open("src/assets/cover.jpg").convert("RGBA")
+
+          size = 1024
+          img = Image.new("RGBA", (size, size), (10, 6, 12, 255))
+          draw = ImageDraw.Draw(img)
+
+          for y in range(size):
+              r = int(28 + (18 * y / size))
+              g = int(8 + (4 * y / size))
+              b = int(16 + (10 * y / size))
+              draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+
+          draw.ellipse([90, 90, size-90, size-90], outline=(255, 42, 60, 255), width=28)
+          draw.ellipse([155, 155, size-155, size-155], outline=(255, 123, 0, 140), width=8)
+
+          dots = [(512, 90, (255, 42, 60)), (934, 512, (255, 30, 86)), (512, 934, (181, 23, 158)), (90, 512, (247, 37, 133))]
+          for dx, dy, col in dots:
+              draw.ellipse([dx-22, dy-22, dx+22, dy+22], fill=col)
+
+          try:
+              font_big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 360)
+              font_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 54)
+          except Exception:
+              font_big = ImageFont.load_default()
+              font_sub = ImageFont.load_default()
+
+          draw.text((512, 470), "RA", fill=(255, 255, 255, 255), font=font_big, anchor="mm")
+          draw.text((512, 710), "ROCK ATAKA • 4CH", fill=(255, 75, 90, 255), font=font_sub, anchor="mm")
+
           for p in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.png"):
               s = Image.open(p).size
               img.resize(s, Image.LANCZOS).save(p)
           '
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK
         run: |
           cd android
           chmod +x gradlew
           printf '\nconfigurations.all { exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"; exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8" }\n' >> app/build.gradle
-          
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload APK
+          keytool -genkeypair -v -keystore ra-release.keystore -alias ra_key -keyalg RSA -keysize 2048 -validity 10000 -storepass rokataka2026 -keypass rokataka2026 -dname "CN=RokAtaka, OU=Radio, O=RA, L=Moscow, S=Moscow, C=RU"
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks ra-release.keystore --ks-pass pass:rokataka2026 --key-pass pass:rokataka2026 --out app/build/outputs/apk/release/RA-RockAtaka-RuStore.apk app/build/outputs/apk/release/app-release-aligned.apk
+
+      - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: nightdrive-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: RA-RockAtaka-APK
+          path: android/app/build/outputs/apk/release/RA-RockAtaka-RuStore.apk
