@@ -26,7 +26,19 @@ jobs:
       - name: Setup Capacitor Android & RA Icon
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Рок Атака" "ru.rokataka.radio" --web-dir dist
+           cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "ru.rokataka.radio",
+            "appName": "Рок Атака",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "http",
+              "cleartext": true,
+              "allowNavigation": ["*"]
+            }
+          }
+          EOF
+          
           npx cap add android
           pip install Pillow
           python3 -c '
