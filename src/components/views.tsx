@@ -1,307 +1,191 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useState } from "react";
 import { useRadio } from "../store";
-import type { useChat } from "../hooks/useChat";
-import { isOnAir, streamUrl } from "../lib/radio";
-import type { ReplyTo } from "../lib/chat";
+import { getStationStreamUrl, isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
-import { IMAGES } from "../assets/images";
-import { CheckIcon, CopyIcon, RadioIcon, SendIcon, SignalIcon } from "./icons";
+import { CheckIcon, CopyIcon, RadioIcon } from "./icons";
 
-const EMOJIS = [
-  "🌃", "🔥", "💜", "🎸", "✨", "😈", "🚗",
-  "😎", "👍", "💥", "⚡", "😂", "🤯", "🤝",
-  "🫡", "🍸", "🌙", "🎧", "👊", "🤟", "😤",
-  "🎶", "💎", "🥂", "🙃", "🌌", "👁️", "🚀",
-];
-
-const AVATAR_COLORS = ["#ff8a3d", "#ffc95c", "#c9f45a", "#7fd4c1", "#8fb7ff", "#d99bff", "#ff8fa3"];
-
-function avatarStyle(name: string): CSSProperties {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 997;
-  const color = AVATAR_COLORS[hash % AVATAR_COLORS.length];
-  return { color, background: `${color}1f`, borderColor: `${color}55` };
-}
-
-function listenersWord(n: number): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return "СЛУШАТЕЛЬ";
-  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return "СЛУШАТЕЛЯ";
-  return "СЛУШАТЕЛЕЙ";
-}
-
-/* ==================== ЭФИР ==================== */
+/* -------------------- ЭФИР, СТОЛ ЗАКАЗОВ И ПЛЕЙЛИСТ -------------------- */
 export function EtherView() {
   const {
     tab,
+    station,
     status,
     track,
-    nextSong,
     history,
     quality,
     setQuality,
-    
     playing,
     connecting,
   } = useRadio();
+
+  const [orderOpen, setOrderOpen] = useState(false);
 
   return (
     <section className={cn("view", tab === "ether" && "active")}>
       <div className="view-head">
         <div>
-          <div className="eyebrow">ОНЛАЙН-ТРАНСЛЯЦИЯ</div>
+          <div className="eyebrow" style={{ color: station.theme.accent }}>
+            ОНЛАЙН-ТРАНСЛЯЦИЯ
+          </div>
           <h1 className="view-title">
-            ЭФИР<span>.</span>
+            ЭФИР <span style={{ color: station.theme.accent }}>· {station.shortName}</span>
           </h1>
         </div>
-        <span className="live-chip">
-          <span className="live-dot" />
+        <span className="live-chip" style={{ borderColor: station.theme.accent }}>
+          <span
+            className="live-dot"
+            style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
+          />
           LIVE
         </span>
       </div>
 
-      <div className="now-card">
-        <img className="now-cover" src={IMAGES.cover} alt="" draggable={false} />
+      <div className="now-card" style={{ borderColor: station.theme.glow }}>
+        <div
+          className="now-cover"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
+            color: "#fff",
+            fontWeight: 900,
+            fontSize: "20px",
+          }}
+        >
+          {station.shortName}
+        </div>
         <div className="now-info">
-          <div className="kicker">СЕЙЧАС ИГРАЕТ</div>
+          <div className="kicker" style={{ color: station.theme.accent }}>
+            СЕЙЧАС ИГРАЕТ · {station.name}
+          </div>
           <div className="now-title">{track.title}</div>
           <div className="now-artist">{track.artist}</div>
         </div>
         <div className="now-side">
-          <span className="onair-badge">{connecting ? "CONN" : playing ? "PLAY" : "PAUSE"}</span>
+          <span className="onair-badge" style={{ color: station.theme.accent }}>
+            {connecting ? "CONN" : playing ? "PLAY" : "PAUSE"}
+          </span>
           <div className={cn("eq", (playing || connecting) && "on")}>
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+            <span style={{ background: station.theme.accent }} />
+            <span style={{ background: station.theme.accent }} />
+            <span style={{ background: station.theme.accent }} />
+            <span style={{ background: station.theme.accent }} />
           </div>
         </div>
       </div>
 
-      <div className="next-card">
-        <span className="next-index">01</span>
-        <div className="next-body">
-          <div className="kicker">СЛЕДУЮЩИЙ ТРЕК</div>
-          <div className="now-title">{nextSong}</div>
+      {/* Встроенный стол заказов MyRadio24 */}
+      <div className="panel" style={{ borderColor: station.theme.glow }}>
+        <div className="panel-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <span className="panel-title">СТОЛ ЗАКАЗОВ</span>
+          <button
+            type="button"
+            onClick={() => setOrderOpen((v) => !v)}
+            style={{
+              background: `linear-gradient(90deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
+              color: "#fff",
+              border: "none",
+              borderRadius: "6px",
+              padding: "7px 12px",
+              fontWeight: 800,
+              fontSize: "11px",
+              letterSpacing: "0.5px",
+              cursor: "pointer",
+              boxShadow: `0 0 12px ${station.theme.glow}`,
+            }}
+          >
+            {orderOpen ? "✕ СКРЫТЬ СТОЛ" : "🎵 ЗАКАЗАТЬ ТРЕК"}
+          </button>
         </div>
-        <span className="next-ico">
-          <SignalIcon />
-        </span>
+
+        {orderOpen ? (
+          <div
+            style={{
+              marginTop: "10px",
+              borderRadius: "8px",
+              overflow: "hidden",
+              border: `1px solid ${station.theme.accent}`,
+              background: "#0b0912",
+            }}
+          >
+            <iframe
+              src={station.tableUrl}
+              title={`Стол заказов ${station.name}`}
+              style={{ width: "100%", height: "440px", border: "none", display: "block" }}
+            />
+          </div>
+        ) : (
+          <p style={{ margin: "8px 0 0", fontSize: "12px", opacity: 0.72 }}>
+            Выбери любимую песню из базы {station.name} — она автоматически попадёт в очередь эфира.
+          </p>
+        )}
       </div>
 
-      <div className="panel">
+      {/* Выбор битрейта */}
+      <div className="panel" style={{ borderColor: station.theme.glow }}>
         <div className="panel-head">
-          <span className="panel-title">СИГНАЛ / БИТРЕЙТ</span>
-          <span className="panel-note">{quality === 128 ? "ВЫСОКИЙ" : "ЭКОНОМНЫЙ"} РЕЖИМ</span>
+          <span className="panel-title">КАЧЕСТВО ПОТОКА</span>
+          <span className="panel-note" style={{ color: station.theme.accent }}>
+            {quality === 128 ? "ВЫСОКИЙ" : "ЭКОНОМНЫЙ"} РЕЖИМ
+          </span>
         </div>
         <div className="channel-grid">
-          <button className={cn("channel", quality === 128 && "active")} onClick={() => setQuality(128)}>
+          <button
+            className={cn("channel", quality === 128 && "active")}
+            style={quality === 128 ? { borderColor: station.theme.accent } : undefined}
+            onClick={() => setQuality(128)}
+          >
             <b>128</b>
-            <span>KBPS · ОСНОВНОЙ</span>
+            <span>KBPS · STEREO MP3</span>
           </button>
-          
+          {station.stream96 ? (
+            <button
+              className={cn("channel", quality === 96 && "active")}
+              style={quality === 96 ? { borderColor: station.theme.accent } : undefined}
+              onClick={() => setQuality(96)}
+            >
+              <b>96</b>
+              <span>KBPS · МОБИЛЬНЫЙ AAC</span>
+            </button>
+          ) : null}
         </div>
-        <div className="tags">
-          <span className="tag">SYNTHWAVE</span>
-          <span className="tag">RELAX</span>
-          <span className="tag">LO-FI</span>
-          <span className="tag">RETROWAVE</span>
-          <span className="tag">CHILLOUT</span>
-        </div>
-        
       </div>
 
-      <div className="log">
+      {/* История эфира (Плейлист) */}
+      <div className="log" style={{ borderColor: station.theme.glow }}>
         <div className="log-head">
-          <span>ЖУРНАЛ ЭФИРА</span>
-          <span>{history.length > 0 ? `${history.length} ЗАПИСЕЙ` : "—"}</span>
+          <span>ПЛЕЙЛИСТ ЭФИРА</span>
+          <span>{history.length > 0 ? `${history.length} ТРЕКОВ` : "—"}</span>
         </div>
         {history.length === 0 && (
           <div className="log-row">
             <span className="log-time">--:--</span>
-            <span className="log-song">Загрузка истории эфира…</span>
+            <span className="log-song">Загрузка последних треков...</span>
           </div>
         )}
         {history.map((h, i) => (
           <div className="log-row" key={`${h.time}-${i}`}>
-            <span className="log-time">{h.time || "--:--"}</span>
+            <span className="log-time" style={{ color: station.theme.accent }}>
+              {h.time || "--:--"}
+            </span>
             <span className="log-song">{h.song}</span>
           </div>
         ))}
       </div>
 
       <div className="stream-note">
-        ИСТОЧНИК: ОНЛАЙН-ПОТОК · {(status?.djname || "AUTO-DJ").toUpperCase()} · 24/7
+        ИСТОЧНИК: {station.name} ({(status?.djname || "AUTO-DJ").toUpperCase()}) · 24/7
       </div>
     </section>
   );
 }
-
-/* ==================== ЧАТ ==================== */
-export function ChatView({
-  chat,
-  nick,
-  onChangeNick,
-  online,
-}: {
-  chat: ReturnType<typeof useChat>;
-  nick: string;
-  onChangeNick: () => void;
-  online: number;
-}) {
-  const { tab } = useRadio();
-  const [text, setText] = useState("");
-  const [reply, setReply] = useState<ReplyTo | null>(null);
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const [sendError, setSendError] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const stickRef = useRef(true);
-
-  useEffect(() => {
-    const box = boxRef.current;
-    if (box && (stickRef.current || tab === "chat")) box.scrollTop = box.scrollHeight;
-  }, [chat.messages, tab]);
-
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    setText("");
-    setReply(null);
-    setEmojiOpen(false);
-    setSendError(false);
-    try {
-      await chat.send(t, reply ?? undefined);
-    } catch {
-      setSendError(true);
-    }
-  };
-
-  return (
-    <section className={cn("view chat-view", tab === "chat" && "active")}>
-      <div className="chat-top">
-        <div>
-          <div className="chat-title">
-            ЧАТ<span>.</span>
-          </div>
-          <div className="chat-sub">ОТКРЫТЫЙ КАНАЛ СВЯЗИ</div>
-        </div>
-        <span className="chat-online">
-          <span className="live-dot" />
-          {online} В СЕТИ
-        </span>
-      </div>
-
-      <div className="nick-card">
-        <div className="avatar" style={avatarStyle(nick)}>
-          {nick.slice(0, 1).toUpperCase()}
-        </div>
-        <div className="nick-info">
-          <div className="lbl">ТВОЙ НИК</div>
-          <div className="nick">{nick}</div>
-        </div>
-        <button className="change-btn" onClick={onChangeNick}>
-          СМЕНИТЬ
-        </button>
-      </div>
-
-      <div
-        className="chat-stream"
-        ref={boxRef}
-        onScroll={() => {
-          const b = boxRef.current;
-          if (b) stickRef.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
-        }}
-      >
-        {chat.messages.length === 0 && (
-          <div className="chat-empty">
-            <div className="ce-ico">
-              <RadioIcon />
-            </div>
-            <b>Тишина в эфире</b>
-            <span>
-              Стань первым, кто выйдет на связь.
-              <br />
-              Канал открыт 24/7.
-            </span>
-          </div>
-        )}
-
-        {chat.messages.map(([id, m]) => {
-          const mine = m.sid === chat.sid;
-          const author = m.nick || "Driver";
-          return (
-            <div key={id} className={cn("msg-wrap", mine && "mine")}>
-              <span className="avatar" style={avatarStyle(author)}>
-                {author.slice(0, 1).toUpperCase()}
-              </span>
-              <div className="msg">
-                <div className="msg-head">
-                  <span className="msg-author">{author}</span>
-                  <span className="msg-time">{m.time}</span>
-                </div>
-                {m.replyTo && (
-                  <div className="msg-quote">
-                    <b>{m.replyTo.nick}:</b> {m.replyTo.text}
-                  </div>
-                )}
-                <div className="msg-text">{m.text}</div>
-                <button
-                  className="msg-reply"
-                  onClick={() => setReply({ nick: author, text: (m.text || "").slice(0, 60) })}
-                >
-                  ↳ ОТВЕТИТЬ
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {sendError && <div className="chat-error">НЕ УДАЛОСЬ ОТПРАВИТЬ — ПРОВЕРЬ СВЯЗЬ И ПОПРОБУЙ СНОВА</div>}
-
-      <div className={cn("reply-bar", reply && "visible")}>
-        <span>{reply ? `ОТВЕТ ДЛЯ ${reply.nick}: ${reply.text}` : ""}</span>
-        <button type="button" onClick={() => setReply(null)} aria-label="Отменить ответ">
-          ✕
-        </button>
-      </div>
-
-      <form className="chat-form" onSubmit={send}>
-        <div className={cn("emoji-panel", emojiOpen && "open")}>
-          {EMOJIS.map((e) => (
-            <button type="button" key={e} className="emoji-item" onClick={() => setText((t) => t + e)}>
-              {e}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="emoji-btn" onClick={() => setEmojiOpen((o) => !o)} aria-label="Смайлы">
-          🙂
-        </button>
-        <input
-          className="chat-input"
-          value={text}
-          maxLength={240}
-          placeholder="Сообщение в эфир…"
-          autoComplete="off"
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="submit" className="send-btn" aria-label="Отправить">
-          <SendIcon />
-        </button>
-      </form>
-    </section>
-  );
-}
-
-/* ==================== О РАДИО ==================== */
-export function BunkerView({ online }: { online: number }) {
-  const { tab, status, quality, quality32Available } = useRadio();
+/* -------------------- О РАДИО И ВСЕ 4 СТАНЦИИ -------------------- */
+export function InfoView() {
+  const { tab, station, stationId, setStation, status, quality } = useRadio();
   const [copied, setCopied] = useState(false);
   const onAir = isOnAir(status);
-  const url = streamUrl(quality, status);
+  const url = getStationStreamUrl(station, quality);
 
   const copy = async () => {
     try {
@@ -323,93 +207,137 @@ export function BunkerView({ online }: { online: number }) {
   };
 
   return (
-    <section className={cn("view", tab === "bunker" && "active")}>
+    <section className={cn("view", tab === "info" && "active")}>
       <div className="view-head">
         <div>
-          <div className="eyebrow">ИНФОРМАЦИЯ</div>
+          <div className="eyebrow" style={{ color: station.theme.accent }}>
+            ИНФОРМАЦИЯ
+          </div>
           <h1 className="view-title">
-            О РАДИО<span>.</span>
+            О РАДИО <span style={{ color: station.theme.accent }}>· RA</span>
           </h1>
         </div>
-        <span className={cn("live-chip", !onAir && "offline")}>
-          <span className={cn("live-dot", !onAir && "off")} />
+        <span className={cn("live-chip", !onAir && "offline")} style={{ borderColor: station.theme.accent }}>
+          <span
+            className={cn("live-dot", !onAir && "off")}
+            style={onAir ? { background: station.theme.accent } : undefined}
+          />
           {onAir ? "LIVE" : "OFFLINE"}
         </span>
       </div>
 
-      <div className="poster">
-        <img className="poster-img" src={IMAGES.room} alt="Night Drive FM" draggable={false} />
+      <div
+        className="poster"
+        style={{
+          background: station.theme.bgTint,
+          borderColor: station.theme.glow,
+          minHeight: "155px",
+        }}
+      >
         <div className="poster-overlay" />
         <div className="poster-top">
           <span className="stamp">FM · 24/7</span>
-          <div className="poster-emblem">ND</div>
+          <span
+            className="poster-emblem"
+            style={{ background: station.theme.accent, color: "#fff" }}
+          >
+            {station.shortName}
+          </span>
         </div>
         <div className="poster-bottom">
-          <div className="poster-kicker">ОНЛАЙН-ВЕЩАНИЕ • НОЧНОЙ ГОРОД</div>
-          <div className="poster-title">
-            NIGHT <span>DRIVE</span>
+          <div className="poster-kicker" style={{ color: station.theme.accent }}>
+            {station.tagline}
           </div>
-          <div className="poster-sub">СИНТВЕЙВ И ЭЛЕКТРОНИКА • 24/7</div>
+          <div className="poster-title">{station.name}</div>
+          <div className="poster-sub">{station.genre}</div>
         </div>
       </div>
 
-      <p className="about">
-        Атмосферное онлайн-радио для ночных поездок и работы. <b>Круглосуточный эфир без рекламы</b>: синтвейв,
-        ретровейв, чиллаут и живой чат слушателей.
-      </p>
+      <p className="about">{station.description}</p>
 
-      <div className="stats">
-        <div className="stat">
-          <div className="stat-label">Поток</div>
-          <div className="stat-value">{quality} KBPS MP3</div>
+      {/* Карточки всех 4 станций и их групп ВК */}
+      <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "12px" }}>
+        <div className="panel-head">
+          <span className="panel-title">ВСЕ СТАНЦИИ СЕТИ</span>
+          <span className="panel-note">4 КАНАЛА</span>
         </div>
-        <div className="stat">
-          <div className="stat-label">Ведущий</div>
-          <div className="stat-value">{(status?.djname || "AUTO-DJ").toUpperCase()}</div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">В эфире</div>
-          <div className="stat-value">
-            {online} {listenersWord(online)}
-          </div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">Статус потока</div>
-          <div className={cn("stat-value", onAir ? "green" : "red")}>{onAir ? "АКТИВЕН" : "ОФФЛАЙН"}</div>
+        <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
+          {STATION_LIST.map((st) => {
+            const active = st.id === stationId;
+            return (
+              <div
+                key={st.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  padding: "10px",
+                  borderRadius: "8px",
+                  background: active ? st.theme.badgeBg : "rgba(255,255,255,0.03)",
+                  border: active ? `1px solid ${st.theme.accent}` : "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <div
+                  onClick={() => setStation(st.id)}
+                  style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: "13px", color: "#fff" }}>
+                    {st.name} {active ? "●" : ""}
+                  </div>
+                  <div style={{ fontSize: "11px", opacity: 0.72, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {st.genre}
+                  </div>
+                </div>
+                <a
+                  href={st.vkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "6px",
+                    background: st.theme.accent,
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: "10px",
+                    textDecoration: "none",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  ВК ГРУППА ↗
+                </a>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      <div className="spec">
+      <div className="spec" style={{ borderColor: station.theme.glow }}>
         <div className="spec-row">
-          <span className="spec-label">ИСТОЧНИК</span>
-          <span className="spec-value">ОНЛАЙН-ПОТОК</span>
+          <span className="spec-label">ТЕКУЩИЙ ПОТОК</span>
+          <span className="spec-value">{quality} KBPS · STEREO</span>
         </div>
         <div className="spec-row">
-          <span className="spec-label">КАЧЕСТВО</span>
-          <span className="spec-value">128 / 32 KBPS</span>
+          <span className="spec-label">ЭФИР</span>
+          <span className="spec-value">{(status?.djname || "AUTO-DJ").toUpperCase()}</span>
         </div>
-        <div className="spec-row">
-  <span className="spec-label">КОДЕК</span>
-  <span className="spec-value">MP3 · STEREO</span>
-</div>
-        
-        
         <div className="spec-row">
           <span className="spec-label">РЕЖИМ</span>
-          <span className="spec-value">24/7 • AUTO-DJ</span>
+          <span className="spec-value">24/7 · БЕЗ РЕКЛАМЫ</span>
         </div>
       </div>
 
-      
-
-      <button className={cn("copy-btn", copied && "done")} onClick={copy}>
+      <button
+        className={cn("copy-btn", copied && "done")}
+        style={{ borderColor: station.theme.accent }}
+        onClick={copy}
+      >
         {copied ? <CheckIcon /> : <CopyIcon />}
-        {copied ? "Скопировано" : "Скопировать ссылку на поток"}
+        {copied ? "Ссылка скопирована" : `Скопировать поток ${station.name}`}
       </button>
       <div className="stream-url">{url}</div>
 
-      <div className="footer-note">ОНЛАЙН-РАДИО • 24/7 • NIGHT DRIVE FM</div>
+      <div className="footer-note">РАДИОСЕТЬ RA · РОК АТАКА · SiNTEZI · IRIDIUM · NEVERMIND</div>
     </section>
   );
 }
-  
