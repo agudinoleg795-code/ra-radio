@@ -124,19 +124,22 @@ export function PlayerView() {
                 gap: "8px",
               }}
             >
-              <div className="hero-kicker" style={{ color: station.theme.accent, margin: 0 }}>
-                СЕЙЧАС В ЭФИРЕ  
+                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <span className="chip-live" style={{ borderColor: station.theme.accent }}>
+                  <span
+                    className="live-dot"
+                    style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
+                  />
+                  LIVE
+                </span>
+                <div className="hero-kicker" style={{ color: station.theme.accent, margin: 0 }}>
+                  СЕЙЧАС В ЭФИРЕ
+                </div>
               </div>
-              <span className="chip-live" style={{ borderColor: station.theme.accent }}>
-                <span
-                  className="live-dot"
-                  style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
-                />
-                LIVE
-              </span>
               <span className="chip-code" style={{ color: station.theme.accent }}>
                 {quality === 96 ? "AAC" : "MP3"} · {quality} KBPS
               </span>
+
             </div>
 
             <div className="hero-cover-wrap">
