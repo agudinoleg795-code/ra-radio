@@ -83,78 +83,108 @@ export function PlayerView() {
         <span className="hc bl" style={{ borderColor: station.theme.accent }} />
         <span className="hc br" style={{ borderColor: station.theme.accent }} />
 
-        <div className="hero-top">
-          <span className="chip-live" style={{ borderColor: station.theme.accent }}>
-            <span
-              className="live-dot"
-              style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
-            />
-            LIVE
-          </span>
-          <span className="chip-code" style={{ color: station.theme.accent }}>
-            {quality === 96 ? "AAC" : "MP3"} · {quality} KBPS
-          </span>
-        </div>
-
-        <div className="hero-body">
-          <div className="hero-text">
-            <div className="hero-kicker" style={{ color: station.theme.accent }}>
-              {station.genre}
+            <div style={{ position: "relative", zIndex: 2, marginBottom: "12px" }}>
+            <div
+              className="hero-title"
+              style={{
+                fontSize: "17px",
+                lineHeight: 1.25,
+                width: "100%",
+                marginBottom: "4px",
+              }}
+            >
+              {track.title}
             </div>
-            <div className="hero-title">{track.title}</div>
-            <div className="hero-artist">{track.artist}</div>
+            <div
+              className="hero-artist"
+              style={{
+                fontSize: "13px",
+                width: "100%",
+              }}
+            >
+              {track.artist}
+            </div>
           </div>
 
-          <div className="hero-cover-wrap">
-            <div className="hero-vinyl" />
+          <div
+            className="hero-body"
+            style={{
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
             <div
-              className="hero-cover"
               style={{
                 display: "flex",
                 flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                background: `linear-gradient(135deg, ${station.theme.accent} 0%, #110c18 55%, ${station.theme.accentAlt} 100%)`,
-                border: `2px solid ${station.theme.accent}`,
-                boxShadow: `0 0 24px ${station.theme.glow}`,
-                color: "#ffffff",
-                userSelect: "none",
-                overflow: "hidden",
-                
+                alignItems: "flex-start",
+                gap: "8px",
               }}
             >
-                            {cover ? (
-                <img
-                  src={cover}
-                  alt={track.title}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+              <div className="hero-kicker" style={{ color: station.theme.accent, margin: 0 }}>
+                СЕЙЧАС В ЭФИРЕ · {station.genre}
+              </div>
+              <span className="chip-live" style={{ borderColor: station.theme.accent }}>
+                <span
+                  className="live-dot"
+                  style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
                 />
-              ) : (
-                <>
-                  <span style={{ fontSize: "26px", fontWeight: 900, letterSpacing: "1px" }}>
-                    {station.shortName}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "8px",
-                      fontWeight: 800,
-                      letterSpacing: "1.2px",
-                      marginTop: "4px",
-                      opacity: 0.9,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {station.name}
-                  </span>
-                </>
-              )}
+                LIVE
+              </span>
+              <span className="chip-code" style={{ color: station.theme.accent }}>
+                {quality === 96 ? "AAC" : "MP3"} · {quality} KBPS
+              </span>
+            </div>
 
+            <div className="hero-cover-wrap">
+              <div className="hero-vinyl" />
+              <div
+                className="hero-cover"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: `linear-gradient(135deg, ${station.theme.accent} 0%, #111116 100%)`,
+                  border: `2px solid ${station.theme.accent}`,
+                  boxShadow: `0 0 24px ${station.theme.glow}`,
+                  color: "#ffffff",
+                  userSelect: "none",
+                  overflow: "hidden",
+                }}
+              >
+                {cover ? (
+                  <img
+                    src={cover}
+                    alt={track.title}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+                  />
+                ) : (
+                  <>
+                    <span style={{ fontSize: "26px", fontWeight: 900, letterSpacing: "1px" }}>
+                      {station.shortName}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "8px",
+                        fontWeight: 800,
+                        letterSpacing: "1.2px",
+                        marginTop: "4px",
+                        opacity: 0.9,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {station.name}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+
       </div>
 
       <div className="signal-row">
