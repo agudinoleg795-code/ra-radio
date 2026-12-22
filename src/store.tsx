@@ -10,6 +10,9 @@ import {
 import {
   fetchStatus,
   getStationStreamUrl,
+  getTrackCover,
+  
+  
   parseTrack,
   STATIONS,
   type Quality,
@@ -18,6 +21,8 @@ import {
   type StationId,
   type StatusSong,
 } from "./lib/radio";
+  import { MediaSession } from "@jofr/capacitor-media-session";
+
 
 export type Tab = "player" | "ether" | "info";
 export type SleepGoal = { kind: "time"; endAt: number } | { kind: "track"; initialSong: string } | null;
@@ -265,18 +270,35 @@ export function RadioProvider({ children }: { children: ReactNode }) {
 
   const history = status?.songs || [];
 
-  useEffect(() => {
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: `${station.name} — ${track.artist}`,
-        album: "RA Radio Network",
-      });
-      navigator.mediaSession.setActionHandler("play", () => startStream(stationRef.current, qualityRef.current));
-      navigator.mediaSession.setActionHandler("pause", stop);
-      navigator.mediaSession.setActionHandler("stop", stop);
-    }
-  }, [track.title, track.artist, station.name, startStream, stop]);
+    useEffect(() => {
+    const cover = getTrackCover(status);
+    const artwork = cover
+      ? [{ src: cover, sizes: "512x512", type: "image/jpeg" }]
+      : [];
+
+    MediaSession.setMetadata({
+      title: track.title,
+      artist: `${station.name} · ${track.artist}`,
+      album: "RA Radio Network",
+      artwork,
+    }).catch(() => {});
+
+    MediaSession.setPlaybackState({
+      playbackState: playing ? "playing" : "paused",
+    }).catch(() => {});
+
+    MediaSession.setActionHandler({ action: "play" }, () => {
+      startStream(stationRef.current, qualityRef.current);
+    }).catch(() => {});
+
+    MediaSession.setActionHandler({ action: "pause" }, () => {
+      stop();
+    }).catch(() => {});
+
+    MediaSession.setActionHandler({ action: "stop" }, () => {
+      stop();
+    }).catch(() => {});
+  }, [track.title, track.artist, station.name, status, playing, startStream, stop]);
 
   const armSleepMins = useCallback((m: number) => {
     setSleep({ kind: "time", endAt: Date.now() + m * 60_000 });
