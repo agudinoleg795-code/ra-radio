@@ -148,7 +148,8 @@ export function PlayerView() {
 
             </div>
 
-              <div className="hero-cover-wrap" style={{ width: "92px", height: "92px", flexShrink: 0 }}>
+              <div className="hero-cover-wrap" style={{ width: "92px", height: "92px", flexShrink: 0, marginTop: "-6px" }}>
+                          
                           
                         
               
