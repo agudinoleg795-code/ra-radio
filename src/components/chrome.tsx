@@ -161,7 +161,8 @@ export function TopBar() {
                   maxWidth: "100%",
                 }}
               >
-                {st.shortName || st.name}
+                       {st.name}
+                                
               </span>
             </button>
           );
