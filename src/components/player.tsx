@@ -83,7 +83,8 @@ export function PlayerView() {
         <span className="hc bl" style={{ borderColor: station.theme.accent }} />
         <span className="hc br" style={{ borderColor: station.theme.accent }} />
 
-            <div style={{ position: "relative", zIndex: 2, paddingTop: "8px", paddingLeft: "6px", marginBottom: "12px" }}>
+        <div style={{ position: "relative", zIndex: 2, paddingTop: "12px", paddingLeft: "10px", marginBottom: "12px" }}>
+                        
                        
                         
             <div
