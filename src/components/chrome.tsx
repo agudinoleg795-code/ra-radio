@@ -1,3 +1,4 @@
+import logoImg from "../assets/logo.png";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRadio, type Tab } from "../store";
 import { getTrackCover, STATION_LIST } from "../lib/radio";
@@ -63,7 +64,8 @@ export function TopBar() {
             }}
           >
             <img
-              src="/icon-192.png"
+              src={logoImg}
+              
               alt="RA"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
             />
