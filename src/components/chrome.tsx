@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRadio, type Tab } from "../store";
-import { STATION_LIST } from "../lib/radio";
+import { getTrackCover, STATION_LIST } from "../lib/radio";
+
 import { cn } from "../utils/cn";
 import {
   DiscIcon,
@@ -175,8 +176,9 @@ export function BottomNav() {
 }
 
 export function MiniPlayer() {
-  const { tab, setTab, playing, togglePlay, track, station } = useRadio();
-
+  const { tab, setTab, playing, togglePlay, track, status, station } = useRadio();
+  const cover = getTrackCover(status);
+  
   if (tab === "player") return null;
 
   return (
@@ -191,9 +193,23 @@ export function MiniPlayer() {
           color: "#fff",
           fontWeight: 900,
           fontSize: "14px",
+          overflow: "hidden",
+          
         }}
       >
-        {station.shortName}
+                {cover ? (
+          <img
+            src={cover}
+            alt={track.title}
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+          />
+        ) : (
+          station.shortName
+        )}
+        
       </div>
       <div className="dock-info" onClick={() => setTab("player")}>
         <div className="dock-title">{track.title}</div>
