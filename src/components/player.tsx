@@ -112,6 +112,7 @@ export function PlayerView() {
           <div
             className="hero-body"
             style={{
+              marginTop: "6px",
               alignItems: "center",
               justifyContent: "space-between",
             }}
@@ -142,7 +143,8 @@ export function PlayerView() {
 
             </div>
 
-              <div className="hero-cover-wrap" style={{ width: "116px", height: "116px", flexShrink: 0 }}>
+              <div className="hero-cover-wrap" style={{ width: "92px", height: "92px", flexShrink: 0 }}>
+                          
                         
               <div className="hero-vinyl" />
               <div
@@ -151,8 +153,8 @@ export function PlayerView() {
                   
                 
                 style={{
-                width: "116px",
-                height: "116px",
+                width: "92px",
+                height: "92px",
                   
                   display: "flex",
                   flexDirection: "column",
