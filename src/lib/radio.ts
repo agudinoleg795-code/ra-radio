@@ -109,6 +109,7 @@ export const STATIONS: Record<StationId, StationConfig> = {
       badgeBg: "rgba(247, 37, 133, 0.16)",
     },
   },
+};
 
 export const STATION_LIST: StationConfig[] = [
   STATIONS.rockataka,
