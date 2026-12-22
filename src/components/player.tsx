@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRadio } from "../store";
+import { getTrackCover } from "../lib/radio";
+
 import { cn } from "../utils/cn";
 import {
   ChevronRightIcon,
@@ -37,7 +39,8 @@ export function PlayerView() {
     armSleepTrack,
     cancelSleep,
   } = useRadio();
-
+  const cover = getTrackCover(status);
+  
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -116,23 +119,39 @@ export function PlayerView() {
                 boxShadow: `0 0 24px ${station.theme.glow}`,
                 color: "#ffffff",
                 userSelect: "none",
+                overflow: "hidden",
+                
               }}
             >
-              <span style={{ fontSize: "26px", fontWeight: 900, letterSpacing: "1px", lineHeight: 1 }}>
-                {station.shortName}
-              </span>
-              <span
-                style={{
-                  fontSize: "8px",
-                  fontWeight: 800,
-                  letterSpacing: "1.2px",
-                  marginTop: "4px",
-                  opacity: 0.9,
-                  textTransform: "uppercase",
-                }}
-              >
-                {station.name}
-              </span>
+                            {cover ? (
+                <img
+                  src={cover}
+                  alt={track.title}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+                />
+              ) : (
+                <>
+                  <span style={{ fontSize: "26px", fontWeight: 900, letterSpacing: "1px" }}>
+                    {station.shortName}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "8px",
+                      fontWeight: 800,
+                      letterSpacing: "1.2px",
+                      marginTop: "4px",
+                      opacity: 0.9,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    {station.name}
+                  </span>
+                </>
+              )}
+
             </div>
           </div>
         </div>
