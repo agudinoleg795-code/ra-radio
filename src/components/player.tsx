@@ -90,7 +90,7 @@ export function PlayerView() {
             <div
               className="hero-title"
               style={{
-                fontSize: "17px",
+                fontSize: "14px",
                 lineHeight: 1.25,
                 width: "100%",
                 marginBottom: "4px",
@@ -101,7 +101,7 @@ export function PlayerView() {
             <div
               className="hero-artist"
               style={{
-                fontSize: "13px",
+                fontSize: "11px",
                 width: "100%",
               }}
             >
@@ -142,11 +142,18 @@ export function PlayerView() {
 
             </div>
 
-            <div className="hero-cover-wrap">
+              <div className="hero-cover-wrap" style={{ width: "116px", height: "116px", flexShrink: 0 }}>
+                        
               <div className="hero-vinyl" />
               <div
                 className="hero-cover"
+                  
+                  
+                
                 style={{
+                width: "116px",
+                height: "116px",
+                  
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
