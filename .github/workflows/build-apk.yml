@@ -20,7 +20,8 @@ jobs:
 
       - name: Install and build web
         run: |
-         npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/browser@7
+         npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/browser@7 @jofr/capacitor-media-session@4
+                   
                     
           npm run build
 
@@ -44,6 +45,8 @@ jobs:
           }
           EOF
           npx cap add android
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" \/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" \/>/' android/app/src/main/AndroidManifest.xml
+                    
           pip install Pillow
           python3 -c '
           from PIL import Image
