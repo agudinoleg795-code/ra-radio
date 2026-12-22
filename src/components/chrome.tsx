@@ -53,17 +53,22 @@ export function TopBar() {
   return (
     <header className="topbar" style={{ borderBottomColor: station.theme.glow }}>
       <div className="topbar-row">
-        <div
-          className="mark"
-          style={{
-            background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
-            boxShadow: `0 0 16px ${station.theme.glow}`,
-            color: "#fff",
-            fontWeight: 900,
-          }}
-        >
-          RA
-        </div>
+                  <div
+            className="mark"
+            style={{
+              background: "#111116",
+              boxShadow: `0 0 16px ${station.theme.glow}`,
+              overflow: "hidden",
+              padding: 0,
+            }}
+          >
+            <img
+              src="/icon-192.png"
+              alt="RA"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </div>
+        
         <div className="brand-copy">
           <div className="brand-kicker" style={{ color: station.theme.accent }}>
             {station.tagline}
