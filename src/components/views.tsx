@@ -183,9 +183,10 @@ export function EtherView() {
         )}
         {history.map((h, i) => (
           <div className="log-row" key={`${h.time}-${i}`}>
-            <span className="log-time" style={{ color: station.theme.accent }}>
-              {h.time || "--:--"}
+           <span className="log-time" style={{ color: station.theme.accent, marginRight: "10px" }}>
+           {h.time ? h.time.slice(0, 5) : "--:--"}
             </span>
+                  
             <span className="log-song">{h.song}</span>
           </div>
         ))}
