@@ -122,7 +122,7 @@ export function PlayerView() {
               }}
             >
               <div className="hero-kicker" style={{ color: station.theme.accent, margin: 0 }}>
-                СЕЙЧАС В ЭФИРЕ · {station.genre}
+                СЕЙЧАС В ЭФИРЕ  
               </div>
               <span className="chip-live" style={{ borderColor: station.theme.accent }}>
                 <span
@@ -145,7 +145,8 @@ export function PlayerView() {
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  background: `linear-gradient(135deg, ${station.theme.accent} 0%, #111116 100%)`,
+                  background: cover ? "#111116" : `linear-gradient(135deg, ${station.theme.accent} 0%, #111116 100%)`,
+                  
                   border: `2px solid ${station.theme.accent}`,
                   boxShadow: `0 0 24px ${station.theme.glow}`,
                   color: "#ffffff",
