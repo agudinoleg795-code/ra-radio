@@ -1,7 +1,7 @@
 import { Browser } from "@capacitor/browser";
 import { useState } from "react";
 import { useRadio } from "../store";
-import { getStationStreamUrl, isOnAir, STATION_LIST } from "../lib/radio";
+import { getStationStreamUrl, getTrackCover, isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
 import { CheckIcon, CopyIcon, RadioIcon } from "./icons";
 
@@ -20,6 +20,8 @@ export function EtherView() {
   } = useRadio();
 
   const [orderOpen, setOrderOpen] = useState(false);
+  const cover = getTrackCover(status);
+  
 
   return (
     <section className={cn("view", tab === "ether" && "active")}>
@@ -52,9 +54,23 @@ export function EtherView() {
             color: "#fff",
             fontWeight: 900,
             fontSize: "20px",
+            overflow: "hidden",
+            
           }}
         >
-          {station.shortName}
+                          {cover ? (
+                  <img
+                    src={cover}
+                    alt={track.title}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+                  />
+                ) : (
+                  station.shortName
+                )}
+                
         </div>
         <div className="now-info">
           <div className="kicker" style={{ color: station.theme.accent }}>
