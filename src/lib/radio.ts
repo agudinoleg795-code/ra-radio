@@ -79,7 +79,8 @@ export const STATIONS: Record<StationId, StationConfig> = {
     description: "Глубокая инструментальная музыка, атмосферный эмбиент и чилаут для работы, отдыха и ночных поездок.",
     stream128: STREAM_HOST + "iridium",
     statusUrl: API_HOST + "users/iridium/status.json",
-    tableUrl: API_HOST + "ru/table/iridium",
+    tableUrl: "https://i-ridium.ru",
+        
     vkUrl: VK_HOST + "radio_iridium",
     theme: {
       accent: "#b5179e",
@@ -98,7 +99,8 @@ export const STATIONS: Record<StationId, StationConfig> = {
     description: "Настоящий драйв рок-н-ролла, золотые хиты хард-рока и гранжа в круглосуточном онлайн-эфире.",
     stream128: STREAM_HOST + "nevermind",
     statusUrl: API_HOST + "users/nevermind/status.json",
-    tableUrl: API_HOST + "ru/table/nevermind",
+    tableUrl: "https://nevermind-radio.ru",
+    
     vkUrl: VK_HOST + "nevermindradio",
     theme: {
       accent: "#f72585",
