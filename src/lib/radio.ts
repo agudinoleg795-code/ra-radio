@@ -132,6 +132,9 @@ export interface RadioStatus {
   artist?: string;
   songtitle?: string;
   title?: string;
+    img?: string;
+  cover?: string;
+  
   listeners?: number | string;
   streams?: { mount?: string; kbps?: number | string; url?: string; format?: string }[];
   nextsongs?: StatusSong[];
@@ -151,6 +154,18 @@ export async function fetchStatus(station: StationConfig): Promise<RadioStatus> 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`status ${res.status}`);
   return (await res.json()) as RadioStatus;
+}
+export function getTrackCover(status: RadioStatus | null): string | null {
+  if (!status) return null;
+  const raw =
+    status.img ||
+    status.cover ||
+    (Array.isArray(status.songs) && status.songs[0]?.img) ||
+    "";
+  const clean = String(raw).trim();
+  if (!clean || clean.includes("nocover") || clean.includes("no_cover")) return null;
+  if (clean.startsWith("http://") || clean.startsWith("https://")) return clean;
+  return API_HOST + clean.replace(/^\/+/, "");
 }
 
 
