@@ -70,7 +70,7 @@ export const STATIONS: Record<StationId, StationConfig> = {
       badgeBg: "rgba(255, 30, 86, 0.16)",
     },
   },
-  iridium: {
+    iridium: {
     id: "iridium",
     shortName: "IR",
     name: "IRIDIUM",
@@ -79,38 +79,36 @@ export const STATIONS: Record<StationId, StationConfig> = {
     description: "Глубокая инструментальная музыка, атмосферный эмбиент и чилаут для работы, отдыха и ночных поездок.",
     stream128: STREAM_HOST + "iridium",
     statusUrl: API_HOST + "users/iridium/status.json",
-    tableUrl: "https://i-ridium.ru",
-        
+    tableUrl: API_HOST + "ru/table/iridium",
     vkUrl: VK_HOST + "radio_iridium",
     theme: {
       accent: "#b5179e",
-      accentAlt: "#00e5ff",
+      accentAlt: "#d0a5ff",
       glow: "rgba(181, 23, 158, 0.42)",
       bgTint: "radial-gradient(circle at 50% 0%, rgba(114, 9, 183, 0.42) 0%, #06050d 72%)",
       badgeBg: "rgba(181, 23, 158, 0.18)",
     },
   },
+
   nevermind: {
     id: "nevermind",
     shortName: "NM",
     name: "NEVERMIND",
-    tagline: "WE ROCK · 24/7",
+    tagline: "THE ROCK · 24/7",
     genre: "Классический рок · Хард-рок · Рок-н-ролл",
     description: "Настоящий драйв рок-н-ролла, золотые хиты хард-рока и гранжа в круглосуточном онлайн-эфире.",
     stream128: STREAM_HOST + "nevermind",
     statusUrl: API_HOST + "users/nevermind/status.json",
-    tableUrl: "https://nevermind-radio.ru",
-    
+    tableUrl: API_HOST + "ru/table/nevermind",
     vkUrl: VK_HOST + "nevermindradio",
     theme: {
-      accent: "#f72585",
-      accentAlt: "#7209b7",
+      accent: "#ff66b3",
+      accentAlt: "#ff99cc",
       glow: "rgba(247, 37, 133, 0.38)",
-      bgTint: "radial-gradient(circle at 50% 0%, rgba(155, 17, 88, 0.38) 0%, #07050a 72%)",
+      bgTint: "radial-gradient(circle at 50% 0%, rgba(155, 17, 88, 0.38) 0%, #07050d 72%)",
       badgeBg: "rgba(247, 37, 133, 0.16)",
     },
   },
-};
 
 export const STATION_LIST: StationConfig[] = [
   STATIONS.rockataka,
