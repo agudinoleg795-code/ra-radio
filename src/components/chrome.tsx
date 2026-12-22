@@ -1,7 +1,8 @@
-import atakaLogo from "../assets/r5R4ao-nGdjf_KSQqEjef6avMIzaibXws8LYA6wqAEDmY5f8SF1246VQjXBxCGJdky5evEjlhnURrQdrAsJNsVM0.jpg";
-import sinteziLogo from "../assets/RDUwRvtwJtZsIdpTYvmUoeF2rpwno5ohVqogUhgSmGN_-f0usEl37avPVOVEpu6bemjLjrw50poh8AYv77J6QTl0fzTR-Q.jpg";
-import iridiumLogo from "../assets/pV8in3lkLpLPEt05C9zvB55g7GRJ3Aovxidc98aNP0PFtz85ODIs0ZQOqIl18tjl7qdOob1S-wbWGFHw0o6ycpkU.jpg";
-import nevermindLogo from "../assets/LYQb0-gTOgjKFSd1pfOwwrPI5i52-vwS1UUg.jpg";
+import atakaLogo from "../assets/ataka.jpg";
+import sinteziLogo from "../assets/sintezi.jpg";
+import iridiumLogo from "../assets/iridium.jpg";
+import nevermindLogo from "../assets/nevermind.jpg";
+
 
 const CHANNEL_LOGOS: Record<string, string> = {
   rockataka: atakaLogo,
