@@ -2,7 +2,7 @@ import { Browser } from "@capacitor/browser";
 import { CapacitorHttp } from "@capacitor/core";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useRadio } from "../store";
-import { getStationStreamUrl, isOnAir, STATION_LIST } from "../lib/radio";
+import { getStationStreamUrl, getTrackCover, isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
 import { CheckIcon, CopyIcon } from "./icons";
 
@@ -11,6 +11,7 @@ interface TrackItem {
   artist: string;
   title: string;
   duration?: string;
+  cover?: string;
 }
 
 interface OrderItem {
@@ -24,7 +25,8 @@ const LAT_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const CYR_LETTERS = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ".split("");
 
 export function EtherView() {
-  const { tab, station, status, quality, setQuality } = useRadio();
+  const { tab, station, status, track, quality, setQuality } = useRadio();
+  const liveCover = getTrackCover(status);
 
   const [artist, setArtist] = useState("");
   const [trackTitle, setTrackTitle] = useState("");
@@ -32,6 +34,7 @@ export function EtherView() {
   const [forName, setForName] = useState("");
   const [comment, setComment] = useState("");
   const [selectedFileId, setSelectedFileId] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeAbc, setActiveAbc] = useState<string>("all");
@@ -46,7 +49,6 @@ export function EtherView() {
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const tableEndpoint = station.tableUrl;
-  
 
   const requestTableApi = useCallback(
     async (params: Record<string, string>) => {
@@ -97,11 +99,21 @@ export function EtherView() {
             if (!a) a = fullSong.slice(0, dash).trim();
             if (!t) t = fullSong.slice(dash + 3).trim();
           }
+          const rawImg = String(item.img || item.cover || "").trim();
+          const cleanImg = rawImg.replace(/^\/+/, "");
+          const coverUrl =
+            cleanImg && !cleanImg.includes("nocover")
+              ? cleanImg.startsWith("http")
+                ? cleanImg
+                : ["https://myradio24.com", cleanImg].join("/")
+              : undefined;
+
           return {
             id: String(item.fileid || item.id || idx),
             artist: a || "Неизвестный исполнитель",
             title: t || fullSong || "Без названия",
             duration: item.duration ? String(item.duration) : undefined,
+            cover: coverUrl,
           };
         });
         setTracks(parsed);
@@ -113,6 +125,7 @@ export function EtherView() {
     },
     [requestTableApi]
   );
+
 
   const loadOrders = useCallback(async () => {
     try {
@@ -135,11 +148,12 @@ export function EtherView() {
     }
   }, [requestTableApi]);
 
-  useEffect(() => {
+    useEffect(() => {
     if (tab !== "ether") return;
     setArtist("");
     setTrackTitle("");
     setSelectedFileId("");
+    setFormOpen(false);
     setSearchQuery("");
     setActiveAbc("all");
     setFeedback(null);
@@ -151,8 +165,10 @@ export function EtherView() {
     setArtist(item.artist);
     setTrackTitle(item.title);
     setSelectedFileId(item.id);
+    setFormOpen(true);
     setFeedback(null);
   };
+
 
   const handleOrderSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -242,93 +258,170 @@ export function EtherView() {
     fontFamily: "inherit",
   };
 
-  return (
+    return (
     <section className={cn("view", tab === "ether" && "active")}>
       <div
         style={{
           background: "#131c2e",
-          borderTop: `1px solid ${station.theme.glow}`,
-          borderBottom: `1px solid ${station.theme.glow}`,
-          marginLeft: "-14px",
-          marginRight: "-14px",
+          borderRadius: "6px",
+          padding: "16px",
+          marginBottom: "12px",
+          color: "#d4dfed",
+          fontFamily: "system-ui, -apple-system, sans-serif",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
+          <span style={{ color: "#5b9bd5", fontSize: "18px", fontWeight: 700 }}>В эфире</span>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: "14px" }}>
+          <div
+            style={{
+              width: "156px",
+              height: "156px",
+              borderRadius: "4px",
+              overflow: "hidden",
+              background: "#1c2840",
+              border: "1px solid rgba(91, 155, 213, 0.3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {liveCover ? (
+              <img
+                src={liveCover}
+                alt={track.title}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            ) : (
+              <span style={{ color: "#5b9bd5", fontSize: "28px", fontWeight: 900 }}>
+                {station.shortName}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div
+          style={{
+            borderBottom: "2px dashed #5b9bd5",
+            marginBottom: "10px",
+            opacity: 0.85,
+          }}
+        />
+
+        <div style={{ color: "#ffffff", fontSize: "15px", fontWeight: 700, marginBottom: "4px" }}>
+          {track.artist}
+        </div>
+        <div style={{ color: "#c8d4e3", fontSize: "14px" }}>{track.title}</div>
+      </div>
+
+      <div
+        style={{
+          background: "#131c2e",
+          borderRadius: "6px",
           padding: "16px 16px 20px",
           color: "#d4dfed",
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "14px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "14px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setFormOpen((v) => !v)}
+            style={{
+              background: "#3c4149",
+              border: "1px solid #565d68",
+              borderRadius: "2px",
+              color: "#e6edf5",
+              fontSize: "12px",
+              fontWeight: 600,
+              padding: "5px 10px",
+              cursor: "pointer",
+            }}
+          >
+            {formOpen ? "Скрыть форму" : "Заказать свой трек"}
+          </button>
           <span style={{ color: "#5b9bd5", fontSize: "18px", fontWeight: 700 }}>
             Стол заказов
           </span>
         </div>
 
-        <form onSubmit={handleOrderSubmit}>
-          <label style={labelStyle}>Артист*</label>
-          <input
-            type="text"
-            value={artist}
-            onChange={(e) => setArtist(e.target.value)}
-            placeholder="ZZ Top"
-            style={inputStyle}
-          />
+        {formOpen ? (
+          <form onSubmit={handleOrderSubmit} style={{ marginBottom: "14px" }}>
+            <label style={labelStyle}>Артист*</label>
+            <input
+              type="text"
+              value={artist}
+              onChange={(e) => setArtist(e.target.value)}
+              placeholder="ZZ Top"
+              style={inputStyle}
+            />
 
-          <label style={labelStyle}>Название трека*</label>
-          <input
-            type="text"
-            value={trackTitle}
-            onChange={(e) => setTrackTitle(e.target.value)}
-            placeholder="Lowrider"
-            style={inputStyle}
-          />
+            <label style={labelStyle}>Название трека*</label>
+            <input
+              type="text"
+              value={trackTitle}
+              onChange={(e) => setTrackTitle(e.target.value)}
+              placeholder="Lowrider"
+              style={inputStyle}
+            />
 
-          <label style={labelStyle}>От кого*:</label>
-          <input
-            type="text"
-            value={fromName}
-            onChange={(e) => setFromName(e.target.value)}
-            placeholder="Артём"
-            style={inputStyle}
-          />
+            <label style={labelStyle}>От кого*:</label>
+            <input
+              type="text"
+              value={fromName}
+              onChange={(e) => setFromName(e.target.value)}
+              placeholder="Артём"
+              style={inputStyle}
+            />
 
-          <label style={labelStyle}>Для кого:</label>
-          <input
-            type="text"
-            value={forName}
-            onChange={(e) => setForName(e.target.value)}
-            style={inputStyle}
-          />
+            <label style={labelStyle}>Для кого:</label>
+            <input
+              type="text"
+              value={forName}
+              onChange={(e) => setForName(e.target.value)}
+              style={inputStyle}
+            />
 
-          <label style={labelStyle}>Комментарий</label>
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            rows={3}
-            style={{ ...inputStyle, resize: "vertical", minHeight: "64px", marginBottom: "8px" }}
-          />
+            <label style={labelStyle}>Комментарий</label>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              rows={3}
+              style={{ ...inputStyle, resize: "vertical", minHeight: "64px", marginBottom: "8px" }}
+            />
 
-          <div style={{ color: "#a7b4c4", fontSize: "12px", marginBottom: "8px" }}>
-            * - поля обязательные для заполнения
-          </div>
+            <div style={{ color: "#a7b4c4", fontSize: "12px", marginBottom: "8px" }}>
+              * - поля обязательные для заполнения
+            </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{
-              width: "100%",
-              background: "#3c4149",
-              border: "1px solid #565d68",
-              borderRadius: "2px",
-              color: "#e6edf5",
-              fontSize: "13px",
-              fontWeight: 600,
-              padding: "8px 12px",
-              cursor: submitting ? "wait" : "pointer",
-              marginBottom: "14px",
-            }}
-          >
-            {submitting ? "Отправка заказа..." : "Заказать музыку на радио"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              style={{
+                width: "100%",
+                background: "#3c4149",
+                border: "1px solid #565d68",
+                borderRadius: "2px",
+                color: "#e6edf5",
+                fontSize: "13px",
+                fontWeight: 600,
+                padding: "8px 12px",
+                cursor: submitting ? "wait" : "pointer",
+              }}
+            >
+              {submitting ? "Отправка заказа..." : "Заказать музыку на радио"}
+            </button>
+          </form>
+        ) : null}
 
         {feedback ? (
           <div
@@ -345,6 +438,8 @@ export function EtherView() {
             {feedback.text}
           </div>
         ) : null}
+
+
 
         <div style={{ marginBottom: "18px" }}>
           <div style={{ color: "#d4dfed", fontSize: "14px", fontWeight: 700, marginBottom: "6px" }}>
@@ -459,49 +554,90 @@ export function EtherView() {
           - для заказа нажмите на трек
         </div>
 
-        {loadingTracks ? (
+                {loadingTracks ? (
           <div style={{ fontSize: "12px", color: "#8fa2b8", padding: "6px 0" }}>
             Загрузка треков...
           </div>
         ) : tracks.length > 0 ? (
-          <div style={{ display: "grid", gap: "4px" }}>
-            {tracks.slice(0, 15).map((item) => (
+          <div style={{ display: "grid", gap: "12px" }}>
+            {tracks.map((item) => (
               <div
                 key={item.id}
                 onClick={() => handleSelectTrack(item)}
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                  padding: "7px 8px",
+                  gap: "10px",
+                  padding: "4px 6px",
+                  borderRadius: "4px",
                   background:
-                    selectedFileId === item.id
-                      ? "rgba(91, 155, 213, 0.22)"
-                      : "rgba(255, 255, 255, 0.03)",
-                  borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
+                    selectedFileId === item.id ? "rgba(91, 155, 213, 0.22)" : "transparent",
                   cursor: "pointer",
-                  fontSize: "13px",
                 }}
               >
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <span style={{ color: "#5b9bd5", fontWeight: 700 }}>{item.artist}</span>
-                  <span style={{ color: "#8fa2b8" }}> — </span>
-                  <span style={{ color: "#e6edf5" }}>{item.title}</span>
+                <div
+                  style={{
+                    width: "44px",
+                    height: "44px",
+                    borderRadius: "4px",
+                    overflow: "hidden",
+                    background: "#1c2840",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {item.cover ? (
+                    <img
+                      src={item.cover}
+                      alt={item.title}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span style={{ color: "#5b9bd5", fontSize: "12px", fontWeight: 800 }}>
+                      {station.shortName}
+                    </span>
+                  )}
                 </div>
+
                 {item.duration ? (
-                  <span style={{ color: "#8fa2b8", fontSize: "11px", flexShrink: 0 }}>
+                  <span style={{ color: "#a7b4c4", fontSize: "13px", flexShrink: 0 }}>
                     {item.duration}
                   </span>
                 ) : null}
+
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 700,
+                      lineHeight: 1.25,
+                      marginBottom: "2px",
+                    }}
+                  >
+                    {item.artist}
+                  </div>
+                  <div
+                    style={{
+                      color: "#c8d4e3",
+                      fontSize: "13px",
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {item.title}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         ) : (
           <div style={{ fontSize: "12px", color: "#8fa2b8" }}>
-            Введите название трека или артиста выше, чтобы заказать его в эфир.
+            Нажмите «Заказать свой трек» выше или введите запрос в поиск.
           </div>
         )}
+
       </div>
 
       <div className="panel" style={{ borderColor: station.theme.glow, marginTop: "14px" }}>
