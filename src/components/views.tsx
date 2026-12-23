@@ -25,74 +25,7 @@ export function EtherView() {
 
   return (
     <section className={cn("view", tab === "ether" && "active")}>
-      <div className="view-head">
-        <div>
-          <div className="eyebrow" style={{ color: station.theme.accent }}>
-            ОНЛАЙН-ТРАНСЛЯЦИЯ
-          </div>
-          <h1 className="view-title">
-            ЭФИР <span style={{ color: station.theme.accent }}>· {station.shortName}</span>
-          </h1>
-        </div>
-        <span className="live-chip" style={{ borderColor: station.theme.accent }}>
-          <span
-            className="live-dot"
-            style={{ background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }}
-          />
-          LIVE
-        </span>
-      </div>
-
-      <div className="now-card" style={{ borderColor: station.theme.glow }}>
-        <div
-          className="now-cover"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
-            color: "#fff",
-            fontWeight: 900,
-            fontSize: "20px",
-            overflow: "hidden",
-            
-          }}
-        >
-                          {cover ? (
-                  <img
-                    src={cover}
-                    alt={track.title}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
-                  />
-                ) : (
-                  station.shortName
-                )}
-                
-        </div>
-        <div className="now-info">
-          <div className="kicker" style={{ color: station.theme.accent }}>
-            СЕЙЧАС ИГРАЕТ · {station.name}
-          </div>
-          <div className="now-title">{track.title}</div>
-          <div className="now-artist">{track.artist}</div>
-        </div>
-        <div className="now-side">
-          <span className="onair-badge" style={{ color: station.theme.accent }}>
-            {connecting ? "CONN" : playing ? "PLAY" : "PAUSE"}
-          </span>
-          <div className={cn("eq", (playing || connecting) && "on")}>
-            <span style={{ background: station.theme.accent }} />
-            <span style={{ background: station.theme.accent }} />
-            <span style={{ background: station.theme.accent }} />
-            <span style={{ background: station.theme.accent }} />
-          </div>
-        </div>
-      </div>
-
-                  {/* Прямой стол заказов 2.0 во всю высоту и ширину */}
+            {/* Прямой стол заказов 2.0 в тёмном стиле на самом верху */}
       <div
         className="panel"
         style={{
@@ -113,16 +46,23 @@ export function EtherView() {
           style={{
             borderRadius: 0,
             overflow: "hidden",
-            background: "transparent",
+            background: "#121720",
           }}
         >
           <iframe
             src={station.tableUrl}
             title={`Стол заказов ${station.name}`}
-            style={{ width: "100%", height: "1350px", border: "none", display: "block" }}
+            style={{
+              width: "100%",
+              height: "1350px",
+              border: "none",
+              display: "block",
+              filter: "invert(0.91) hue-rotate(185deg) contrast(1.06)",
+            }}
           />
         </div>
       </div>
+
 
 
       {/* Выбор битрейта */}
