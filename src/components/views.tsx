@@ -50,119 +50,69 @@ export function EtherView() {
 
   const tableEndpoint = station.tableUrl;
 
-       const fetchTableHtml = useCallback(
-    async (params?: Record<string, string>) => {
-      const urls =
-        station.id === "rockataka"
-          ? [station.tableUrl, ["https://rock-ataka.ru", "zakaz"].join("/")]
-          : [station.tableUrl];
+         const loadTracks = useCallback(
+    async (opts?: { search?: string; abc?: string }) => {
+      setLoadingTracks(true);
+      try {
+        const params = new URLSearchParams({ cmd: "table_files" });
+        if (opts?.search && opts.search.trim()) {
+          params.set("search", opts.search.trim());
+        } else if (opts?.abc && opts.abc !== "all") {
+          params.set("abc", opts.abc);
+        }
 
-      const qs = params ? new URLSearchParams(params).toString() : "";
+        const url = `${station.tableUrl}?${params.toString()}&_=${Date.now()}`;
+        let rawText = "";
 
-      for (const base of urls) {
-        const sep = base.includes("?") ? "&" : "?";
-        const url = qs ? `${base}${sep}${qs}` : base;
         try {
           const res = await CapacitorHttp.get({
             url,
             headers: {
-              "User-Agent":
-                "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-              Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "X-Requested-With": "XMLHttpRequest",
+              Accept: "application/json, text/javascript, */*; q=0.01",
             },
           });
-          if (typeof res.data === "string" && res.data.includes(":")) {
-            return res.data;
-          }
+          rawText = typeof res.data === "string" ? res.data : JSON.stringify(res.data || {});
         } catch {
-          // пробуем следующий URL
+          const res = await fetch(url, {
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+          });
+          rawText = await res.text();
         }
-      }
 
-      const fallbackRes = await fetch(qs ? `${station.tableUrl}?${qs}` : station.tableUrl);
-      return await fallbackRes.text();
-    },
-    [station.id, station.tableUrl]
-  );
+        const data = JSON.parse(rawText);
+        const rawList = Array.isArray(data?.files)
+          ? data.files
+          : Array.isArray(data)
+            ? data
+            : [];
 
-  const parseTracksFromHtml = (html: string): TrackItem[] => {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const items: TrackItem[] = [];
-    const seen = new Set<string>();
+        const parsed: TrackItem[] = rawList.map((item: Record<string, unknown>, idx: number) => {
+          const full = String(item.song || item.title || "");
+          let a = String(item.artist || item.songartist || "").trim();
+          let t = String(item.songname || item.name || "").trim();
+          if ((!a || !t) && full.includes(" - ")) {
+            const d = full.indexOf(" - ");
+            if (!a) a = full.slice(0, d).trim();
+            if (!t) t = full.slice(d + 3).trim();
+          }
+          const rawImg = String(item.img || item.cover || "").trim().replace(/^\/+/, "");
+          const cover =
+            rawImg && !rawImg.includes("nocover")
+              ? rawImg.startsWith("http")
+                ? rawImg
+                : ["https://myradio24.com", rawImg].join("/")
+              : undefined;
 
-    const allNodes = Array.from(doc.querySelectorAll("div, tr, li, a"));
-    for (let idx = 0; idx < allNodes.length; idx++) {
-      const el = allNodes[idx];
-      if (el.querySelectorAll("div, tr, li").length > 5) continue;
+          return {
+            id: String(item.fileid || item.id || idx),
+            artist: a || "Неизвестный исполнитель",
+            title: t || full || "Без названия",
+            duration: item.duration ? String(item.duration) : undefined,
+            cover,
+          };
+        });
 
-      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const timeMatch = text.match(/\b(\d{1,2}:\d{2})\b/);
-      if (!timeMatch || text.length < 6 || text.length > 220) continue;
-      if (text.includes("В эфире") || text.includes("Ваши заказы") || text.includes("00:00")) continue;
-
-      const duration = timeMatch[1];
-      const afterTime = text.slice(text.indexOf(duration) + duration.length).trim();
-      if (!afterTime || afterTime.length < 3 || seen.has(afterTime)) continue;
-
-      let artist = "";
-      let title = "";
-
-      const subTexts = Array.from(el.querySelectorAll("b, strong, span, div, p, a"))
-        .map((n) => (n.textContent || "").replace(/\s+/g, " ").trim())
-        .filter((t) => t && t !== duration && t !== afterTime && t.length < 100);
-
-      if (subTexts.length >= 2) {
-        artist = subTexts[0];
-        title = subTexts[1];
-      } else if (afterTime.includes(" - ")) {
-        const d = afterTime.indexOf(" - ");
-        artist = afterTime.slice(0, d).trim();
-        title = afterTime.slice(d + 3).trim();
-      } else {
-        const words = afterTime.split(" ");
-        artist = words[0] || afterTime;
-        title = words.slice(1).join(" ") || afterTime;
-      }
-
-      const imgEl = el.querySelector("img") || el.parentElement?.querySelector("img");
-      const rawSrc = (imgEl?.getAttribute("src") || "").trim().replace(/^\/+/, "");
-      const cover =
-        rawSrc && !rawSrc.includes("nocover") && !rawSrc.includes("logo")
-          ? rawSrc.startsWith("http")
-            ? rawSrc
-            : ["https://myradio24.com", rawSrc].join("/")
-          : undefined;
-
-      const onclick =
-        el.getAttribute("onclick") ||
-        el.querySelector("[onclick]")?.getAttribute("onclick") ||
-        el.parentElement?.getAttribute("onclick") ||
-        "";
-      const idMatch = onclick.match(/(\d+)/);
-      const id =
-        el.getAttribute("data-fileid") ||
-        el.getAttribute("data-id") ||
-        (idMatch ? idMatch[1] : String(idx));
-
-      seen.add(afterTime);
-      items.push({ id, artist, title, duration, cover });
-    }
-
-    return items;
-  };
-
-  const loadTracks = useCallback(
-    async (opts?: { search?: string; abc?: string }) => {
-      setLoadingTracks(true);
-      try {
-        const params: Record<string, string> = {};
-        if (opts?.search && opts.search.trim()) {
-          params.search = opts.search.trim();
-        } else if (opts?.abc && opts.abc !== "all") {
-          params.abc = opts.abc;
-        }
-        const html = await fetchTableHtml(Object.keys(params).length ? params : undefined);
-        const parsed = parseTracksFromHtml(html);
         setTracks(parsed);
       } catch {
         setTracks([]);
@@ -170,8 +120,9 @@ export function EtherView() {
         setLoadingTracks(false);
       }
     },
-    [fetchTableHtml]
+    [station.tableUrl]
   );
+
   
  
 
