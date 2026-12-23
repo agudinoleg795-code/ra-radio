@@ -183,6 +183,28 @@ function Shell() {
             padding: 6px !important;
           }
         }
+              /* Гарантированная прокрутка 1-й страницы с плейлистом на телефоне */
+      .app-shell:not(.desktop-mode) {
+        height: 100dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      .app-shell:not(.desktop-mode) .views {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      .app-shell:not(.desktop-mode) .view.active {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding-bottom: 110px !important;
+      }
+
       `}</style>
 
       <div className={`app-shell ${isDesktop ? "desktop-mode" : ""}`}>
