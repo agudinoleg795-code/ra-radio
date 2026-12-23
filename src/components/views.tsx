@@ -50,7 +50,7 @@ export function EtherView() {
 
   const tableEndpoint = station.tableUrl;
 
-           const loadTracks = useCallback(
+  const loadTracks = useCallback(
     async (opts?: { search?: string; abc?: string }) => {
       setLoadingTracks(true);
       try {
@@ -73,74 +73,105 @@ export function EtherView() {
         try {
           const res = await CapacitorHttp.get({
             url,
+            responseType: "text",
             headers: {
               "User-Agent":
                 "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
             },
           });
-          html = typeof res.data === "string" ? res.data : JSON.stringify(res.data || "");
+          html = typeof res.data === "string" ? res.data : "";
         } catch {
-          const res = await fetch(url);
-          html = await res.text();
-        }
-
-                const parsed: TrackItem[] = [];
-        const cleanHtml = html
-          .replace(/<script[\s\S]*?<\/script>/gi, "")
-          .replace(/<style[\s\S]*?<\/style>/gi, "");
-
-        const imgList: string[] = [];
-        const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
-        let imgMatch: RegExpExecArray | null;
-        while ((imgMatch = imgRegex.exec(cleanHtml)) !== null) {
-          const src = imgMatch[1].trim();
-          if (src && !src.includes("logo") && !src.includes("icon")) {
-            imgList.push(src);
+          try {
+            const res = await fetch(url);
+            html = await res.text();
+          } catch {
+            html = "";
           }
         }
 
-        const tokens = cleanHtml
-          .replace(/<[^>]+>/g, "\n")
-          .split(/\r?\n/)
-          .map((s) => s.replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim())
-          .filter((s) => s && s !== "Обложка музыкального трека");
+        const parsed: TrackItem[] = [];
+        if (html) {
+          const cleanHtml = html
+            .replace(/<script[\s\S]*?<\/script>/gi, "")
+            .replace(/<style[\s\S]*?<\/style>/gi, "");
 
-        const startIdx = tokens.findIndex(
-          (l) => l.includes("Случайные результаты") || l.includes("Результаты поиска")
-        );
-        const sliceStart = startIdx >= 0 ? startIdx + 1 : 0;
-        let coverCursor = 1;
+          const imgList: string[] = [];
+          const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
+          let imgMatch: RegExpExecArray | null;
+          while ((imgMatch = imgRegex.exec(cleanHtml)) !== null) {
+            const src = imgMatch[1].trim();
+            if (src && !src.includes("logo") && !src.includes("icon")) {
+              imgList.push(src);
+            }
+          }
 
-        for (let i = sliceStart; i < tokens.length - 2; i++) {
-          const line = tokens[i];
-          if (line === "В ротации" || line.startsWith("© Онлайн радио")) break;
-          if (/^\d{1,2}:\d{2}$/.test(line)) {
-            const artist = tokens[i + 1];
-            const title = tokens[i + 2];
-            if (artist && title && !/^\d{1,2}:\d{2}$/.test(artist)) {
-              const rawImg = (imgList[coverCursor] || "").replace(/^\/+/, "");
-              coverCursor++;
-              const cover =
-                rawImg && !rawImg.includes("nocover")
-                  ? rawImg.startsWith("http")
-                    ? rawImg
-                    : ["https://myradio24.com", rawImg].join("/")
-                  : undefined;
+          const tokens = cleanHtml
+            .replace(/<[^>]+>/g, "\n")
+            .split(/\r?\n/)
+            .map((s) =>
+              s.replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim()
+            )
+            .filter((s) => s && s !== "Обложка музыкального трека");
 
-              parsed.push({
-                id: String(parsed.length + 1),
-                artist,
-                title,
-                duration: line,
-                cover,
-              });
-              i += 2;
+          const startIdx = tokens.findIndex(
+            (l) => l.includes("Случайные результаты") || l.includes("Результаты поиска")
+          );
+          const sliceStart = startIdx >= 0 ? startIdx + 1 : 0;
+          let coverCursor = 1;
+
+          for (let i = sliceStart; i < tokens.length - 2; i++) {
+            const line = tokens[i];
+            if (line === "В ротации" || line.startsWith("© Онлайн радио")) break;
+            if (/^\d{1,2}:\d{2}$/.test(line)) {
+              const artist = tokens[i + 1];
+              const title = tokens[i + 2];
+              if (artist && title && !/^\d{1,2}:\d{2}$/.test(artist)) {
+                const rawImg = (imgList[coverCursor] || "").replace(/^\/+/, "");
+                coverCursor++;
+                const cover =
+                  rawImg && !rawImg.includes("nocover")
+                    ? rawImg.startsWith("http")
+                      ? rawImg
+                      : ["https://myradio24.com", rawImg].join("/")
+                    : undefined;
+
+                parsed.push({
+                  id: String(parsed.length + 1),
+                  artist,
+                  title,
+                  duration: line,
+                  cover,
+                });
+                i += 2;
+              }
             }
           }
         }
 
-      
-
+        if (parsed.length === 0 && Array.isArray(status?.songs)) {
+          status.songs.forEach((s, idx) => {
+            const full = String(s.song || "");
+            const dash = full.indexOf(" - ");
+            const a = dash > 0 ? full.slice(0, dash).trim() : station.name;
+            const t = dash > 0 ? full.slice(dash + 3).trim() : full;
+            const rawImg = String(s.img || "").trim().replace(/^\/+/, "");
+            const cover =
+              rawImg && !rawImg.includes("nocover")
+                ? rawImg.startsWith("http")
+                  ? rawImg
+                  : ["https://myradio24.com", rawImg].join("/")
+                : undefined;
+            if (t) {
+              parsed.push({
+                id: String(s.songid || idx),
+                artist: a,
+                title: t,
+                duration: s.time ? s.time.slice(0, 5) : undefined,
+                cover,
+              });
+            }
+          });
+        }
 
         setTracks(parsed);
       } catch {
@@ -149,9 +180,9 @@ export function EtherView() {
         setLoadingTracks(false);
       }
     },
-    [station.id, station.tableUrl]
+    [station.id, station.name, station.tableUrl, status?.songs]
   );
-
+           
 
   
  
