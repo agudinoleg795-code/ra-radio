@@ -68,53 +68,41 @@ export function EtherView() {
     [tableEndpoint]
   );
 
-  const parseTracksFromHtml = (html: string): TrackItem[] => {
-    const trimmed = html.trim();
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-      try {
-        const data = JSON.parse(trimmed);
-        const list = Array.isArray(data?.files) ? data.files : Array.isArray(data) ? data : [];
-        return list.map((item: Record<string, unknown>, idx: number) => {
-          const full = String(item.song || item.title || "");
-          let a = String(item.artist || item.songartist || "").trim();
-          let t = String(item.songname || item.name || "").trim();
-          if ((!a || !t) && full.includes(" - ")) {
-            const d = full.indexOf(" - ");
-            if (!a) a = full.slice(0, d).trim();
-            if (!t) t = full.slice(d + 3).trim();
-          }
-          const rawImg = String(item.img || item.cover || "").trim().replace(/^\/+/, "");
-          const cover =
-            rawImg && !rawImg.includes("nocover")
-              ? rawImg.startsWith("http")
-                ? rawImg
-                : ["https://myradio24.com", rawImg].join("/")
-              : undefined;
-          return {
-            id: String(item.fileid || item.id || idx),
-            artist: a || "Неизвестный исполнитель",
-            title: t || full || "Без названия",
-            duration: item.duration ? String(item.duration) : undefined,
-            cover,
-          };
-        });
-      } catch {
-        // fallback to HTML parsing
-      }
-    }
-
+    const parseTracksFromHtml = (html: string): TrackItem[] => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const items: TrackItem[] = [];
-    const rows = doc.querySelectorAll("tr, .track, .song, [onclick*='order'], [data-id], [data-fileid]");
+    const seen = new Set<string>();
 
-    rows.forEach((row, idx) => {
-      const text = (row.textContent || "").replace(/\s+/g, " ").trim();
-      if (!text || text.length < 4 || text.includes("Ваши заказы") || text.includes("Случайные")) return;
+    const candidates = doc.querySelectorAll("tr, li, div, a");
+    candidates.forEach((el, idx) => {
+      if (el.children.length > 6) return;
+      const rawText = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const timeMatch = rawText.match(/^(\d{1,2}:\d{2})\s+(.+)$/);
+      if (!timeMatch) return;
 
-      const timeMatch = text.match(/\b(\d{1,2}:\d{2})\b/);
-      const duration = timeMatch ? timeMatch[1] : undefined;
+      const duration = timeMatch[1];
+      const rest = timeMatch[2].trim();
+      if (!rest || rest.length < 3 || rest.length > 160 || seen.has(rest)) return;
 
-      const imgEl = row.querySelector("img");
+      let artist = "";
+      let title = "";
+
+      const bold = el.querySelector("b, strong, .artist");
+      const bText = (bold?.textContent || "").replace(/\s+/g, " ").trim();
+      if (bText && rest.startsWith(bText) && rest.length > bText.length) {
+        artist = bText;
+        title = rest.slice(bText.length).replace(/^[\s\-—]+/, "").trim();
+      } else if (rest.includes(" - ")) {
+        const d = rest.indexOf(" - ");
+        artist = rest.slice(0, d).trim();
+        title = rest.slice(d + 3).trim();
+      } else {
+        const parts = rest.split(" ");
+        artist = parts[0] || rest;
+        title = parts.slice(1).join(" ") || rest;
+      }
+
+      const imgEl = el.querySelector("img");
       const rawSrc = (imgEl?.getAttribute("src") || "").trim().replace(/^\/+/, "");
       const cover =
         rawSrc && !rawSrc.includes("nocover") && !rawSrc.includes("logo")
@@ -123,26 +111,12 @@ export function EtherView() {
             : ["https://myradio24.com", rawSrc].join("/")
           : undefined;
 
-      const boldEl = row.querySelector("b, strong");
-      let artist = (boldEl?.textContent || "").trim();
-      let cleanText = duration ? text.replace(duration, "").trim() : text;
-      let title = "";
+      const onclick = el.getAttribute("onclick") || el.querySelector("[onclick]")?.getAttribute("onclick") || "";
+      const idMatch = onclick.match(/(\d+)/);
+      const id = el.getAttribute("data-fileid") || el.getAttribute("data-id") || (idMatch ? idMatch[1] : String(idx));
 
-      if (artist && cleanText.startsWith(artist)) {
-        title = cleanText.slice(artist.length).replace(/^[\s\-—]+/, "").trim();
-      } else if (cleanText.includes(" - ")) {
-        const dash = cleanText.indexOf(" - ");
-        artist = cleanText.slice(0, dash).trim();
-        title = cleanText.slice(dash + 3).trim();
-      }
-
-      const onclickAttr = row.getAttribute("onclick") || "";
-      const idMatch = onclickAttr.match(/(\d+)/);
-      const fileId = row.getAttribute("data-fileid") || row.getAttribute("data-id") || (idMatch ? idMatch[1] : String(idx));
-
-      if (artist && title && title.length < 140) {
-        items.push({ id: fileId, artist, title, duration, cover });
-      }
+      seen.add(rest);
+      items.push({ id, artist, title, duration, cover });
     });
 
     return items;
@@ -158,8 +132,14 @@ export function EtherView() {
         } else if (opts?.abc && opts.abc !== "all") {
           params.abc = opts.abc;
         }
-        const html = await fetchTableHtml(Object.keys(params).length ? params : undefined);
-        const parsed = parseTracksFromHtml(html);
+        let html = await fetchTableHtml(Object.keys(params).length ? params : undefined);
+        let parsed = parseTracksFromHtml(html);
+
+        if (parsed.length === 0 && !opts?.search && (!opts?.abc || opts.abc === "all")) {
+          html = await fetchTableHtml({ abc: "А" });
+          parsed = parseTracksFromHtml(html);
+        }
+
         setTracks(parsed);
 
         const queueMatch = html.match(/в очереди\s*<[^>]*>(\d+)<[^>]*>.*?Всего в очереди\s*<[^>]*>(\d+)/i);
@@ -292,7 +272,12 @@ export function EtherView() {
   };
 
       return (
-    <section className={cn("view", tab === "ether" && "active")}>
+          <section
+      className={cn("view", tab === "ether" && "active")}
+      style={{ overflowY: "auto", paddingBottom: "90px" }}
+    >
+            
+          
       <div
         style={{
           textAlign: "center",
