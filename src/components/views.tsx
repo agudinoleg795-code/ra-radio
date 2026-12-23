@@ -92,15 +92,26 @@ export function EtherView() {
         </div>
       </div>
 
-            {/* Прямой стол заказов 2.0 во всю высоту */}
-      <div className="panel" style={{ borderColor: station.theme.glow, padding: "10px" }}>
-        <div className="panel-head" style={{ marginBottom: "8px" }}>
+                  {/* Прямой стол заказов 2.0 во всю высоту и ширину */}
+      <div
+        className="panel"
+        style={{
+          borderColor: station.theme.glow,
+          padding: "10px 0 0 0",
+          marginLeft: "-14px",
+          marginRight: "-14px",
+          borderRadius: 0,
+          borderLeft: "none",
+          borderRight: "none",
+        }}
+      >
+        <div className="panel-head" style={{ marginBottom: "8px", padding: "0 14px" }}>
           <span className="panel-title">СТОЛ ЗАКАЗОВ · {station.name}</span>
           <span className="panel-note" style={{ color: station.theme.accent }}>ОНЛАЙН ЗАЯВКИ</span>
         </div>
         <div
           style={{
-            borderRadius: "10px",
+            borderRadius: 0,
             overflow: "hidden",
             background: "transparent",
           }}
@@ -112,6 +123,7 @@ export function EtherView() {
           />
         </div>
       </div>
+
 
       {/* Выбор битрейта */}
       <div className="panel" style={{ borderColor: station.theme.glow }}>
