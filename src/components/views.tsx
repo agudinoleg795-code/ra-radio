@@ -500,12 +500,19 @@ export function EtherView() {
             />
 
             <label style={labelStyle}>Комментарий</label>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              rows={3}
-              style={{ ...inputStyle, resize: "vertical", minHeight: "64px", marginBottom: "8px" }}
-            />
+                <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={2}
+                style={{
+                  ...inputStyle,
+                  height: "68px",
+                  minHeight: "68px",
+                  maxHeight: "68px",
+                  resize: "none",
+                }}
+              />
+            
 
             <div style={{ color: "#a7b4c4", fontSize: "12px", marginBottom: "8px" }}>
               * - поля обязательные для заполнения
