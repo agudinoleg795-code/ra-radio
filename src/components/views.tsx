@@ -92,51 +92,25 @@ export function EtherView() {
         </div>
       </div>
 
-      {/* Встроенный стол заказов MyRadio24 */}
-      <div className="panel" style={{ borderColor: station.theme.glow }}>
-        <div className="panel-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span className="panel-title">СТОЛ ЗАКАЗОВ</span>
-          <button
-            type="button"
-            onClick={() => setOrderOpen((v) => !v)}
-            style={{
-              background: `linear-gradient(90deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
-              color: "#fff",
-              border: "none",
-              borderRadius: "6px",
-              padding: "7px 12px",
-              fontWeight: 800,
-              fontSize: "11px",
-              letterSpacing: "0.5px",
-              cursor: "pointer",
-              boxShadow: `0 0 12px ${station.theme.glow}`,
-            }}
-          >
-            {orderOpen ? "✕ СКРЫТЬ СТОЛ" : "🎵 ЗАКАЗАТЬ ТРЕК"}
-          </button>
+            {/* Прямой стол заказов 2.0 во всю высоту */}
+      <div className="panel" style={{ borderColor: station.theme.glow, padding: "10px" }}>
+        <div className="panel-head" style={{ marginBottom: "8px" }}>
+          <span className="panel-title">СТОЛ ЗАКАЗОВ · {station.name}</span>
+          <span className="panel-note" style={{ color: station.theme.accent }}>ОНЛАЙН ЗАЯВКИ</span>
         </div>
-
-        {orderOpen ? (
-          <div
-            style={{
-              marginTop: "10px",
-              borderRadius: "8px",
-              overflow: "hidden",
-              border: `1px solid ${station.theme.accent}`,
-              background: "#0b0912",
-            }}
-          >
-            <iframe
-              src={station.tableUrl}
-              title={`Стол заказов ${station.name}`}
-              style={{ width: "100%", height: "440px", border: "none", display: "block" }}
-            />
-          </div>
-        ) : (
-          <p style={{ margin: "8px 0 0", fontSize: "12px", opacity: 0.72 }}>
-            Выбери любимую песню из базы {station.name} — она автоматически попадёт в очередь эфира.
-          </p>
-        )}
+        <div
+          style={{
+            borderRadius: "10px",
+            overflow: "hidden",
+            background: "transparent",
+          }}
+        >
+          <iframe
+            src={station.tableUrl}
+            title={`Стол заказов ${station.name}`}
+            style={{ width: "100%", height: "1350px", border: "none", display: "block" }}
+          />
+        </div>
       </div>
 
       {/* Выбор битрейта */}
@@ -169,28 +143,6 @@ export function EtherView() {
         </div>
       </div>
 
-      {/* История эфира (Плейлист) */}
-      <div className="log" style={{ borderColor: station.theme.glow }}>
-        <div className="log-head">
-          <span>ПЛЕЙЛИСТ ЭФИРА</span>
-          <span>{history.length > 0 ? `${history.length} ТРЕКОВ` : "—"}</span>
-        </div>
-        {history.length === 0 && (
-          <div className="log-row">
-            <span className="log-time">--:--</span>
-            <span className="log-song">Загрузка последних треков...</span>
-          </div>
-        )}
-        {history.map((h, i) => (
-          <div className="log-row" key={`${h.time}-${i}`}>
-           <span className="log-time" style={{ color: station.theme.accent, marginRight: "10px" }}>
-           {h.time ? h.time.slice(0, 5) : "--:--"}
-            </span>
-                  
-            <span className="log-song">{h.song}</span>
-          </div>
-        ))}
-      </div>
 
       <div className="stream-note">
         ИСТОЧНИК: {station.name} ({(status?.djname || "AUTO-DJ").toUpperCase()}) · 24/7
