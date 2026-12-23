@@ -68,38 +68,38 @@ export function EtherView() {
     [tableEndpoint]
   );
 
-    const parseTracksFromHtml = (html: string): TrackItem[] => {
+      const parseTracksFromHtml = (html: string): TrackItem[] => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const items: TrackItem[] = [];
     const seen = new Set<string>();
 
     const candidates = doc.querySelectorAll("tr, li, div, a");
     candidates.forEach((el, idx) => {
-      if (el.children.length > 6) return;
+      if (el.querySelectorAll("tr, li").length > 0) return;
       const rawText = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const timeMatch = rawText.match(/^(\d{1,2}:\d{2})\s+(.+)$/);
-      if (!timeMatch) return;
+      const timeMatch = rawText.match(/\b(\d{1,2}:\d{2})\b/);
+      if (!timeMatch || rawText.length > 220) return;
 
       const duration = timeMatch[1];
-      const rest = timeMatch[2].trim();
-      if (!rest || rest.length < 3 || rest.length > 160 || seen.has(rest)) return;
+      const afterTime = rawText.slice(rawText.indexOf(duration) + duration.length).trim();
+      if (!afterTime || afterTime.length < 3 || seen.has(afterTime)) return;
 
       let artist = "";
       let title = "";
 
       const bold = el.querySelector("b, strong, .artist");
       const bText = (bold?.textContent || "").replace(/\s+/g, " ").trim();
-      if (bText && rest.startsWith(bText) && rest.length > bText.length) {
+      if (bText && afterTime.startsWith(bText) && afterTime.length > bText.length) {
         artist = bText;
-        title = rest.slice(bText.length).replace(/^[\s\-—]+/, "").trim();
-      } else if (rest.includes(" - ")) {
-        const d = rest.indexOf(" - ");
-        artist = rest.slice(0, d).trim();
-        title = rest.slice(d + 3).trim();
+        title = afterTime.slice(bText.length).replace(/^[\s\-—]+/, "").trim();
+      } else if (afterTime.includes(" - ")) {
+        const d = afterTime.indexOf(" - ");
+        artist = afterTime.slice(0, d).trim();
+        title = afterTime.slice(d + 3).trim();
       } else {
-        const parts = rest.split(" ");
-        artist = parts[0] || rest;
-        title = parts.slice(1).join(" ") || rest;
+        const parts = afterTime.split(" ");
+        artist = parts[0] || afterTime;
+        title = parts.slice(1).join(" ") || afterTime;
       }
 
       const imgEl = el.querySelector("img");
@@ -115,7 +115,7 @@ export function EtherView() {
       const idMatch = onclick.match(/(\d+)/);
       const id = el.getAttribute("data-fileid") || el.getAttribute("data-id") || (idMatch ? idMatch[1] : String(idx));
 
-      seen.add(rest);
+      seen.add(afterTime);
       items.push({ id, artist, title, duration, cover });
     });
 
@@ -278,35 +278,58 @@ export function EtherView() {
     >
             
           
-      <div
+            <div
         style={{
-          textAlign: "center",
           padding: "8px 0 14px",
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
         <div
           style={{
-            color: "#5b9bd5",
-            fontSize: "26px",
-            fontWeight: 900,
-            lineHeight: 1.1,
-            letterSpacing: "0.3px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
           }}
         >
-          {station.id === "rockataka" ? "Рок Атака" : station.name}
-        </div>
-        <div
-          style={{
-            color: "#7eaee0",
-            fontSize: "15px",
-            fontWeight: 700,
-            marginTop: "2px",
-          }}
-        >
-          Онлайн радио
+          <div style={{ display: "grid", gap: "4px", width: "26px", opacity: 0.6 }}>
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+          </div>
+
+          <div style={{ textAlign: "center" }}>
+            <div
+              style={{
+                color: "#5b9bd5",
+                fontSize: "26px",
+                fontWeight: 900,
+                lineHeight: 1.1,
+                letterSpacing: "0.3px",
+              }}
+            >
+              {station.id === "rockataka" ? "Рок Атака" : station.name}
+            </div>
+            <div
+              style={{
+                color: "#7eaee0",
+                fontSize: "15px",
+                fontWeight: 700,
+                marginTop: "2px",
+              }}
+            >
+              Онлайн радио
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gap: "4px", width: "26px", opacity: 0.6 }}>
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+            <span style={{ height: "2px", background: "#8fa2b8", display: "block" }} />
+          </div>
         </div>
       </div>
+
       <div
         
         style={{
