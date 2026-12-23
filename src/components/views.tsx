@@ -139,7 +139,7 @@ export function EtherView() {
           }
         }
 
-        setTracks(parsed);
+      
 
 
         setTracks(parsed);
