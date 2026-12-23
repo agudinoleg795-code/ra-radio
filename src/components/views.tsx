@@ -45,7 +45,8 @@ export function EtherView() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  const tableEndpoint = `https://myradio24.com{station.id}`;
+  const tableEndpoint = station.tableUrl;
+  
 
   const requestTableApi = useCallback(
     async (params: Record<string, string>) => {
@@ -535,6 +536,201 @@ export function EtherView() {
       <div className="stream-note">
         ИСТОЧНИК: {station.name} ({(status?.djname || "AUTO-DJ").toUpperCase()})
       </div>
+    </section>
+  );
+}
+export function InfoView() {
+  const { tab, station, stationId, setStation, status, quality } = useRadio();
+  const [copied, setCopied] = useState(false);
+  const onAir = isOnAir(status);
+  const url = getStationStreamUrl(station, quality);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch {
+        /* noop */
+      }
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <section className={cn("view", tab === "info" && "active")}>
+      <div className="view-head">
+        <div>
+          <div className="eyebrow" style={{ color: station.theme.accent }}>
+            ИНФОРМАЦИЯ
+          </div>
+          <h1 className="view-title">
+            О РАДИО <span style={{ color: station.theme.accent }}>RA</span>
+          </h1>
+        </div>
+        <span
+          className={cn("live-chip", !onAir && "offline")}
+          style={{ borderColor: onAir ? station.theme.accent : undefined }}
+        >
+          <span
+            className={cn("live-dot", !onAir && "off")}
+            style={onAir ? { background: station.theme.accent } : undefined}
+          />
+          {onAir ? "LIVE" : "OFFLINE"}
+        </span>
+      </div>
+
+      <div
+        className="poster"
+        style={{
+          background: station.theme.bgTint,
+          borderColor: station.theme.glow,
+          minHeight: "155px",
+        }}
+      >
+        <div className="poster-overlay" />
+        <div className="poster-top">
+          <span className="stamp">FM · 24/7</span>
+          <span
+            className="poster-emblem"
+            style={{ background: station.theme.accent, color: "#fff" }}
+          >
+            {station.shortName}
+          </span>
+        </div>
+        <div className="poster-bottom">
+          <div className="poster-kicker" style={{ color: station.theme.accent }}>
+            {station.tagline}
+          </div>
+          <div className="poster-title">{station.name}</div>
+          <div className="poster-sub">{station.genre}</div>
+        </div>
+      </div>
+
+      <p className="about">{station.description}</p>
+      <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "14px" }}>
+        <div className="panel-head">
+          <span className="panel-title">ВСЕ СТАНЦИИ СЕТИ</span>
+          <span className="panel-note">4 КАНАЛА</span>
+        </div>
+        <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
+          {STATION_LIST.map((st) => {
+            const active = st.id === stationId;
+            return (
+              <div
+                key={st.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  overflow: "hidden",
+                  padding: "10px",
+                  borderRadius: "8px",
+                  background: active ? st.theme.badgeBg : "rgba(255,255,255,0.03)",
+                  border: active ? `1px solid ${st.theme.accent}` : "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <div
+                  onClick={() => setStation(st.id)}
+                  style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: "13px", color: "#fff" }}>
+                    {st.name} {active ? "•" : ""}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      opacity: 0.72,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {st.genre}
+                  </div>
+                </div>
+                <a
+                  href={st.vkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void Browser.open({ url: st.vkUrl });
+                  }}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "6px",
+                    background: st.theme.accent,
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: "10px",
+                    textDecoration: "none",
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  ВК ГРУППА
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="spec" style={{ borderColor: station.theme.glow }}>
+        <div className="spec-row">
+          <span className="spec-label">ТЕКУЩИЙ ПОТОК</span>
+          <span className="spec-value">{quality} KBPS · STEREO</span>
+        </div>
+        <div className="spec-row">
+          <span className="spec-label">ЭФИР</span>
+          <span className="spec-value">{(status?.djname || "AUTO-DJ").toUpperCase()}</span>
+        </div>
+        <div className="spec-row">
+          <span className="spec-label">РЕЖИМ</span>
+          <span className="spec-value">24/7 · БЕЗ РЕКЛАМЫ</span>
+        </div>
+      </div>
+
+      <div className="panel" style={{ borderColor: station.theme.glow, marginTop: "14px" }}>
+        <div className="panel-head">
+          <span className="panel-title">ПРЯМАЯ ССЫЛКА НА ПОТОК</span>
+        </div>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "8px" }}>
+          <code style={{ flex: 1, fontSize: "11px", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {url}
+          </code>
+          <button
+            onClick={copy}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              padding: "6px 10px",
+              borderRadius: "6px",
+              background: station.theme.accent,
+              color: "#fff",
+              border: "none",
+              fontSize: "11px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+            {copied ? "ГОТОВО" : "КОПИЯ"}
+          </button>
+        </div>
+      </div>
+
+      <div className="footer-note">РАДИОСЕТЬ RA · POK ATAKA · SINTEZI · IRIDIUM · NEVERMIND</div>
     </section>
   );
 }
