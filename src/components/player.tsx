@@ -446,41 +446,7 @@ export function PlayerView() {
         </div>
       </div>
 
-            <div className="queue" style={{ borderColor: station.theme.glow }}>
-        <div className="queue-head">
-          <span className="next-kicker">
-            ПЛЕЙЛИСТ ЭФИРА {history.length > 0 ? `· ${history.length}` : ""}
-          </span>
-          <button
-            className="queue-all"
-            style={{ color: station.theme.accent }}
-            onClick={() => setTab("ether")}
-          >
-            ЗАКАЗАТЬ ТРЕК <ChevronRightIcon />
-          </button>
-        </div>
-
-        {history.length === 0 ? (
-          <div className="queue-row">
-            <span className="queue-idx" style={{ color: station.theme.accent }}>--:--</span>
-            <span className="queue-name">Загрузка последних треков...</span>
-          </div>
-        ) : (
-          history.map((h, i) => (
-            <div
-              className="queue-row"
-              key={`${h.time}-${i}`}
-              style={{ cursor: "default" }}
-            >
-              <span className="queue-idx" style={{ color: station.theme.accent }}>
-                {h.time ? h.time.slice(0, 5) : "--:--"}
-              </span>
-              <span className="queue-name">{h.song}</span>
-              {i === 0 ? <span className="queue-tag">ИГРАЛ</span> : null}
-            </div>
-          ))
-        )}
-      </div>
+            
 
 
       <div className="player-note">{station.name} · ПРЯМОЙ ПОТОК · 24/7</div>
