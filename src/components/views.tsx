@@ -84,33 +84,41 @@ export function EtherView() {
           html = await res.text();
         }
 
-        const doc = new DOMParser().parseFromString(html, "text/html");
-        const covers = Array.from(doc.querySelectorAll("img"))
-          .map((img) => (img.getAttribute("src") || "").trim())
-          .filter((src) => src && !src.includes("logo") && !src.includes("icon"));
+                const parsed: TrackItem[] = [];
+        const cleanHtml = html
+          .replace(/<script[\s\S]*?<\/script>/gi, "")
+          .replace(/<style[\s\S]*?<\/style>/gi, "");
 
-        const bodyText = doc.body ? doc.body.innerText || doc.body.textContent || "" : html;
-        const lines = bodyText
+        const imgList: string[] = [];
+        const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
+        let imgMatch: RegExpExecArray | null;
+        while ((imgMatch = imgRegex.exec(cleanHtml)) !== null) {
+          const src = imgMatch[1].trim();
+          if (src && !src.includes("logo") && !src.includes("icon")) {
+            imgList.push(src);
+          }
+        }
+
+        const tokens = cleanHtml
+          .replace(/<[^>]+>/g, "\n")
           .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter((l) => l && l !== "Обложка музыкального трека");
+          .map((s) => s.replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim())
+          .filter((s) => s && s !== "Обложка музыкального трека");
 
-        const startIdx = lines.findIndex(
+        const startIdx = tokens.findIndex(
           (l) => l.includes("Случайные результаты") || l.includes("Результаты поиска")
         );
         const sliceStart = startIdx >= 0 ? startIdx + 1 : 0;
-
-        const parsed: TrackItem[] = [];
         let coverCursor = 1;
 
-        for (let i = sliceStart; i < lines.length - 2; i++) {
-          const line = lines[i];
+        for (let i = sliceStart; i < tokens.length - 2; i++) {
+          const line = tokens[i];
           if (line === "В ротации" || line.startsWith("© Онлайн радио")) break;
           if (/^\d{1,2}:\d{2}$/.test(line)) {
-            const artist = lines[i + 1];
-            const title = lines[i + 2];
+            const artist = tokens[i + 1];
+            const title = tokens[i + 2];
             if (artist && title && !/^\d{1,2}:\d{2}$/.test(artist)) {
-              const rawImg = (covers[coverCursor] || "").replace(/^\/+/, "");
+              const rawImg = (imgList[coverCursor] || "").replace(/^\/+/, "");
               coverCursor++;
               const cover =
                 rawImg && !rawImg.includes("nocover")
@@ -130,6 +138,9 @@ export function EtherView() {
             }
           }
         }
+
+        setTracks(parsed);
+
 
         setTracks(parsed);
       } catch {
