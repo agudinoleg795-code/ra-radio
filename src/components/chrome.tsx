@@ -149,22 +149,27 @@ export function TopBar() {
                   display: "block",
                 }}
               />
-              <span
+                            <span
                 style={{
-                  color: active ? "#ffffff" : "rgba(255,255,255,0.7)",
-                  fontWeight: active ? 800 : 600,
-                  fontSize: "9px",
-                  letterSpacing: "0.3px",
-                  textTransform: "uppercase",
+                  color: active ? "#ffffff" : "rgba(255,255,255,0.78)",
+                  fontWeight: active ? 700 : 600,
+                  fontSize: "8.5px",
+                  letterSpacing: "0px",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   maxWidth: "100%",
                 }}
               >
-                       {st.name}
-                                
+                {st.id === "rockataka"
+                  ? "Рок Атака"
+                  : st.id === "sintezi"
+                  ? "Sintezi"
+                  : st.id === "iridium"
+                  ? "Iridium"
+                  : "Nevermind"}
               </span>
+
             </button>
           );
         })}
