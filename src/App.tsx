@@ -183,26 +183,30 @@ function Shell() {
             padding: 6px !important;
           }
         }
-                    /* Показываем плейлист эфира и разрешаем скролл на телефоне */
+                          /* Показываем плейлист эфира, прибиваем нижнее меню и включаем внутренний скролл */
       .app-shell:not(.desktop-mode) .queue {
         display: flex !important;
         flex-direction: column !important;
       }
       .app-shell:not(.desktop-mode) {
-        min-height: 100dvh !important;
-        height: auto !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
         display: flex !important;
         flex-direction: column !important;
-        overflow-y: auto !important;
+        overflow: hidden !important;
       }
       .app-shell:not(.desktop-mode) .views {
-        flex: 1 1 auto !important;
-        overflow: visible !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
       }
       .app-shell:not(.desktop-mode) .view.active {
-        overflow-y: visible !important;
-        padding-bottom: 95px !important;
+        height: 100% !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding-bottom: 24px !important;
       }
+
 
 
       `}</style>
