@@ -50,103 +50,136 @@ export function EtherView() {
 
   const tableEndpoint = station.tableUrl;
 
-  const requestTableApi = useCallback(
-    async (params: Record<string, string>) => {
-      const qs = new URLSearchParams(params).toString();
-      const url = `${tableEndpoint}?${qs}&_=${Date.now()}`;
+    const fetchTableHtml = useCallback(
+    async (params?: Record<string, string>) => {
+      const qs = params ? new URLSearchParams(params).toString() : "";
+      const sep = tableEndpoint.includes("?") ? "&" : "?";
+      const url = qs ? `${tableEndpoint}${sep}${qs}&_=${Date.now()}` : `${tableEndpoint}${sep}_=${Date.now()}`;
       try {
         const res = await CapacitorHttp.get({ url });
-        if (res.data) {
-          return typeof res.data === "string" ? JSON.parse(res.data) : res.data;
-        }
+        if (typeof res.data === "string" && res.data.trim()) return res.data;
+        if (res.data && typeof res.data === "object") return JSON.stringify(res.data);
       } catch {
         // fallback
       }
       const res = await fetch(url);
-      const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch {
-        return null;
-      }
+      return await res.text();
     },
     [tableEndpoint]
   );
+
+  const parseTracksFromHtml = (html: string): TrackItem[] => {
+    const trimmed = html.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const data = JSON.parse(trimmed);
+        const list = Array.isArray(data?.files) ? data.files : Array.isArray(data) ? data : [];
+        return list.map((item: Record<string, unknown>, idx: number) => {
+          const full = String(item.song || item.title || "");
+          let a = String(item.artist || item.songartist || "").trim();
+          let t = String(item.songname || item.name || "").trim();
+          if ((!a || !t) && full.includes(" - ")) {
+            const d = full.indexOf(" - ");
+            if (!a) a = full.slice(0, d).trim();
+            if (!t) t = full.slice(d + 3).trim();
+          }
+          const rawImg = String(item.img || item.cover || "").trim().replace(/^\/+/, "");
+          const cover =
+            rawImg && !rawImg.includes("nocover")
+              ? rawImg.startsWith("http")
+                ? rawImg
+                : ["https://myradio24.com", rawImg].join("/")
+              : undefined;
+          return {
+            id: String(item.fileid || item.id || idx),
+            artist: a || "Неизвестный исполнитель",
+            title: t || full || "Без названия",
+            duration: item.duration ? String(item.duration) : undefined,
+            cover,
+          };
+        });
+      } catch {
+        // fallback to HTML parsing
+      }
+    }
+
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const items: TrackItem[] = [];
+    const rows = doc.querySelectorAll("tr, .track, .song, [onclick*='order'], [data-id], [data-fileid]");
+
+    rows.forEach((row, idx) => {
+      const text = (row.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text || text.length < 4 || text.includes("Ваши заказы") || text.includes("Случайные")) return;
+
+      const timeMatch = text.match(/\b(\d{1,2}:\d{2})\b/);
+      const duration = timeMatch ? timeMatch[1] : undefined;
+
+      const imgEl = row.querySelector("img");
+      const rawSrc = (imgEl?.getAttribute("src") || "").trim().replace(/^\/+/, "");
+      const cover =
+        rawSrc && !rawSrc.includes("nocover") && !rawSrc.includes("logo")
+          ? rawSrc.startsWith("http")
+            ? rawSrc
+            : ["https://myradio24.com", rawSrc].join("/")
+          : undefined;
+
+      const boldEl = row.querySelector("b, strong");
+      let artist = (boldEl?.textContent || "").trim();
+      let cleanText = duration ? text.replace(duration, "").trim() : text;
+      let title = "";
+
+      if (artist && cleanText.startsWith(artist)) {
+        title = cleanText.slice(artist.length).replace(/^[\s\-—]+/, "").trim();
+      } else if (cleanText.includes(" - ")) {
+        const dash = cleanText.indexOf(" - ");
+        artist = cleanText.slice(0, dash).trim();
+        title = cleanText.slice(dash + 3).trim();
+      }
+
+      const onclickAttr = row.getAttribute("onclick") || "";
+      const idMatch = onclickAttr.match(/(\d+)/);
+      const fileId = row.getAttribute("data-fileid") || row.getAttribute("data-id") || (idMatch ? idMatch[1] : String(idx));
+
+      if (artist && title && title.length < 140) {
+        items.push({ id: fileId, artist, title, duration, cover });
+      }
+    });
+
+    return items;
+  };
 
   const loadTracks = useCallback(
     async (opts?: { search?: string; abc?: string }) => {
       setLoadingTracks(true);
       try {
-        const params: Record<string, string> = { cmd: "table_files" };
+        const params: Record<string, string> = {};
         if (opts?.search && opts.search.trim()) {
           params.search = opts.search.trim();
         } else if (opts?.abc && opts.abc !== "all") {
           params.abc = opts.abc;
         }
-        const data = await requestTableApi(params);
-        const rawList = Array.isArray(data?.files)
-          ? data.files
-          : Array.isArray(data)
-            ? data
-            : [];
-
-        const parsed: TrackItem[] = rawList.map((item: Record<string, unknown>, idx: number) => {
-          const fullSong = String(item.song || item.title || "");
-          let a = String(item.artist || item.songartist || "").trim();
-          let t = String(item.songname || item.name || "").trim();
-          if ((!a || !t) && fullSong.includes(" - ")) {
-            const dash = fullSong.indexOf(" - ");
-            if (!a) a = fullSong.slice(0, dash).trim();
-            if (!t) t = fullSong.slice(dash + 3).trim();
-          }
-          const rawImg = String(item.img || item.cover || "").trim();
-          const cleanImg = rawImg.replace(/^\/+/, "");
-          const coverUrl =
-            cleanImg && !cleanImg.includes("nocover")
-              ? cleanImg.startsWith("http")
-                ? cleanImg
-                : ["https://myradio24.com", cleanImg].join("/")
-              : undefined;
-
-          return {
-            id: String(item.fileid || item.id || idx),
-            artist: a || "Неизвестный исполнитель",
-            title: t || fullSong || "Без названия",
-            duration: item.duration ? String(item.duration) : undefined,
-            cover: coverUrl,
-          };
-        });
+        const html = await fetchTableHtml(Object.keys(params).length ? params : undefined);
+        const parsed = parseTracksFromHtml(html);
         setTracks(parsed);
+
+        const queueMatch = html.match(/в очереди\s*<[^>]*>(\d+)<[^>]*>.*?Всего в очереди\s*<[^>]*>(\d+)/i);
+        if (queueMatch) {
+          setMyQueuePos(Number(queueMatch[1]));
+          setTotalQueue(Number(queueMatch[2]));
+        }
       } catch {
         setTracks([]);
       } finally {
         setLoadingTracks(false);
       }
     },
-    [requestTableApi]
+    [fetchTableHtml]
   );
 
-
   const loadOrders = useCallback(async () => {
-    try {
-      const data = await requestTableApi({ cmd: "table_orders" });
-      if (data && typeof data === "object") {
-        const list = Array.isArray(data.orders) ? data.orders : [];
-        setOrders(
-          list.map((o: Record<string, unknown>, idx: number) => ({
-            id: String(o.id || idx),
-            song: String(o.song || `${o.songartist || ""} - ${o.songname || ""}`),
-            from: o.from ? String(o.from) : undefined,
-            for: o.for ? String(o.for) : undefined,
-          }))
-        );
-        setMyQueuePos(Number(data.my || 0));
-        setTotalQueue(Number(data.total || list.length || 0));
-      }
-    } catch {
-      // noop
-    }
-  }, [requestTableApi]);
+    await loadTracks();
+  }, [loadTracks]);
+
 
     useEffect(() => {
     if (tab !== "ether") return;
@@ -258,9 +291,39 @@ export function EtherView() {
     fontFamily: "inherit",
   };
 
-    return (
+      return (
     <section className={cn("view", tab === "ether" && "active")}>
       <div
+        style={{
+          textAlign: "center",
+          padding: "8px 0 14px",
+          fontFamily: "system-ui, -apple-system, sans-serif",
+        }}
+      >
+        <div
+          style={{
+            color: "#5b9bd5",
+            fontSize: "26px",
+            fontWeight: 900,
+            lineHeight: 1.1,
+            letterSpacing: "0.3px",
+          }}
+        >
+          {station.id === "rockataka" ? "Рок Атака" : station.name}
+        </div>
+        <div
+          style={{
+            color: "#7eaee0",
+            fontSize: "15px",
+            fontWeight: 700,
+            marginTop: "2px",
+          }}
+        >
+          Онлайн радио
+        </div>
+      </div>
+      <div
+        
         style={{
           background: "#131c2e",
           borderRadius: "6px",
@@ -325,34 +388,29 @@ export function EtherView() {
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        <div
+                <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
+            justifyContent: "flex-end",
             alignItems: "center",
             marginBottom: "14px",
           }}
         >
-          <button
-            type="button"
+          <span
             onClick={() => setFormOpen((v) => !v)}
             style={{
-              background: "#3c4149",
-              border: "1px solid #565d68",
-              borderRadius: "2px",
-              color: "#e6edf5",
-              fontSize: "12px",
-              fontWeight: 600,
-              padding: "5px 10px",
+              color: "#5b9bd5",
+              fontSize: "18px",
+              fontWeight: 700,
+              whiteSpace: "nowrap",
               cursor: "pointer",
             }}
           >
-            {formOpen ? "Скрыть форму" : "Заказать свой трек"}
-          </button>
-          <span style={{ color: "#5b9bd5", fontSize: "18px", fontWeight: 700 }}>
             Стол заказов
           </span>
         </div>
+
+
 
         {formOpen ? (
           <form onSubmit={handleOrderSubmit} style={{ marginBottom: "14px" }}>
