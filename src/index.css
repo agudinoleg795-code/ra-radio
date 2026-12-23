@@ -376,7 +376,8 @@ input {
   overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 11px 15px 13px;
+  padding: 11px 15px 96px;
+  
 }
 
 .view::-webkit-scrollbar {
