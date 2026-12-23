@@ -50,23 +50,37 @@ export function EtherView() {
 
   const tableEndpoint = station.tableUrl;
 
-      const fetchTableHtml = useCallback(
+       const fetchTableHtml = useCallback(
     async (params?: Record<string, string>) => {
-      const baseUrl =
-                station.id === "rockataka" ? ["https://rock-ataka.ru", "zakaz"].join("/") : station.tableUrl;
-      
+      const urls =
+        station.id === "rockataka"
+          ? [station.tableUrl, ["https://rock-ataka.ru", "zakaz"].join("/")]
+          : [station.tableUrl];
+
       const qs = params ? new URLSearchParams(params).toString() : "";
-      const sep = baseUrl.includes("?") ? "&" : "?";
-      const url = qs ? `${baseUrl}${sep}${qs}&_=${Date.now()}` : `${baseUrl}${sep}_=${Date.now()}`;
-      try {
-        const res = await CapacitorHttp.get({ url });
-        if (typeof res.data === "string" && res.data.trim()) return res.data;
-        if (res.data && typeof res.data === "object") return JSON.stringify(res.data);
-      } catch {
-        // fallback
+
+      for (const base of urls) {
+        const sep = base.includes("?") ? "&" : "?";
+        const url = qs ? `${base}${sep}${qs}` : base;
+        try {
+          const res = await CapacitorHttp.get({
+            url,
+            headers: {
+              "User-Agent":
+                "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+              Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            },
+          });
+          if (typeof res.data === "string" && res.data.includes(":")) {
+            return res.data;
+          }
+        } catch {
+          // пробуем следующий URL
+        }
       }
-      const res = await fetch(url);
-      return await res.text();
+
+      const fallbackRes = await fetch(qs ? `${station.tableUrl}?${qs}` : station.tableUrl);
+      return await fallbackRes.text();
     },
     [station.id, station.tableUrl]
   );
@@ -76,69 +90,63 @@ export function EtherView() {
     const items: TrackItem[] = [];
     const seen = new Set<string>();
 
-    const imgs = Array.from(doc.querySelectorAll("img"));
-    imgs.forEach((img, idx) => {
-      const alt = (img.getAttribute("alt") || "").toLowerCase();
-      const src = (img.getAttribute("src") || "").trim();
-      if (!alt.includes("обложка") && !src.includes("cover") && !src.includes("img") && !src.includes("music")) {
-        return;
-      }
+    const allNodes = Array.from(doc.querySelectorAll("div, tr, li, a"));
+    for (let idx = 0; idx < allNodes.length; idx++) {
+      const el = allNodes[idx];
+      if (el.querySelectorAll("div, tr, li").length > 5) continue;
 
-      let container: HTMLElement | null = img.parentElement;
-      for (let i = 0; i < 4 && container; i++) {
-        const txt = (container.textContent || "").replace(/\s+/g, " ").trim();
-        if (/\b\d{1,2}:\d{2}\b/.test(txt) && txt.length < 240) break;
-        container = container.parentElement;
-      }
-      if (!container) return;
-
-      const rawText = (container.textContent || "").replace(/\s+/g, " ").trim();
-      const timeMatch = rawText.match(/\b(\d{1,2}:\d{2})\b/);
-      if (!timeMatch || rawText.length > 240) return;
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const timeMatch = text.match(/\b(\d{1,2}:\d{2})\b/);
+      if (!timeMatch || text.length < 6 || text.length > 220) continue;
+      if (text.includes("В эфире") || text.includes("Ваши заказы") || text.includes("00:00")) continue;
 
       const duration = timeMatch[1];
-      const afterTime = rawText.slice(rawText.indexOf(duration) + duration.length).trim();
-      if (!afterTime || afterTime.length < 3 || seen.has(afterTime)) return;
+      const afterTime = text.slice(text.indexOf(duration) + duration.length).trim();
+      if (!afterTime || afterTime.length < 3 || seen.has(afterTime)) continue;
 
       let artist = "";
       let title = "";
 
-      const bold = container.querySelector("b, strong, .artist, h4, h5");
-      const bText = (bold?.textContent || "").replace(/\s+/g, " ").trim();
-      if (bText && afterTime.startsWith(bText) && afterTime.length > bText.length) {
-        artist = bText;
-        title = afterTime.slice(bText.length).replace(/^[\s\-—]+/, "").trim();
+      const subTexts = Array.from(el.querySelectorAll("b, strong, span, div, p, a"))
+        .map((n) => (n.textContent || "").replace(/\s+/g, " ").trim())
+        .filter((t) => t && t !== duration && t !== afterTime && t.length < 100);
+
+      if (subTexts.length >= 2) {
+        artist = subTexts[0];
+        title = subTexts[1];
       } else if (afterTime.includes(" - ")) {
         const d = afterTime.indexOf(" - ");
         artist = afterTime.slice(0, d).trim();
         title = afterTime.slice(d + 3).trim();
       } else {
-        const parts = afterTime.split(" ");
-        artist = parts[0] || afterTime;
-        title = parts.slice(1).join(" ") || afterTime;
+        const words = afterTime.split(" ");
+        artist = words[0] || afterTime;
+        title = words.slice(1).join(" ") || afterTime;
       }
 
-      const cleanSrc = src.replace(/^\/+/, "");
+      const imgEl = el.querySelector("img") || el.parentElement?.querySelector("img");
+      const rawSrc = (imgEl?.getAttribute("src") || "").trim().replace(/^\/+/, "");
       const cover =
-        cleanSrc && !cleanSrc.includes("nocover") && !cleanSrc.includes("logo")
-          ? cleanSrc.startsWith("http")
-            ? cleanSrc
-            : ["https://myradio24.com", cleanSrc].join("/")
+        rawSrc && !rawSrc.includes("nocover") && !rawSrc.includes("logo")
+          ? rawSrc.startsWith("http")
+            ? rawSrc
+            : ["https://myradio24.com", rawSrc].join("/")
           : undefined;
 
       const onclick =
-        container.getAttribute("onclick") ||
-        container.querySelector("[onclick]")?.getAttribute("onclick") ||
+        el.getAttribute("onclick") ||
+        el.querySelector("[onclick]")?.getAttribute("onclick") ||
+        el.parentElement?.getAttribute("onclick") ||
         "";
       const idMatch = onclick.match(/(\d+)/);
       const id =
-        container.getAttribute("data-fileid") ||
-        container.getAttribute("data-id") ||
+        el.getAttribute("data-fileid") ||
+        el.getAttribute("data-id") ||
         (idMatch ? idMatch[1] : String(idx));
 
       seen.add(afterTime);
       items.push({ id, artist, title, duration, cover });
-    });
+    }
 
     return items;
   };
@@ -164,6 +172,7 @@ export function EtherView() {
     },
     [fetchTableHtml]
   );
+ 
 
 
   const loadOrders = useCallback(async () => {
