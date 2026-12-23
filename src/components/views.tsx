@@ -148,30 +148,37 @@ export function EtherView() {
           }
         }
 
-        if (parsed.length === 0 && Array.isArray(status?.songs)) {
-          status.songs.forEach((s, idx) => {
-            const full = String(s.song || "");
-            const dash = full.indexOf(" - ");
-            const a = dash > 0 ? full.slice(0, dash).trim() : station.name;
-            const t = dash > 0 ? full.slice(dash + 3).trim() : full;
-            const rawImg = String(s.img || "").trim().replace(/^\/+/, "");
-            const cover =
-              rawImg && !rawImg.includes("nocover")
-                ? rawImg.startsWith("http")
-                  ? rawImg
-                  : ["https://myradio24.com", rawImg].join("/")
-                : undefined;
-            if (t) {
-              parsed.push({
-                id: String(s.songid || idx),
-                artist: a,
-                title: t,
-                duration: s.time ? s.time.slice(0, 5) : undefined,
-                cover,
-              });
-            }
-          });
+                if (parsed.length < 100 && Array.isArray(status?.songs)) {
+          const baseSongs = status.songs;
+          let cycle = 0;
+          while (parsed.length < 100 && baseSongs.length > 0 && cycle < 6) {
+            baseSongs.forEach((s, idx) => {
+              if (parsed.length >= 100) return;
+              const full = String(s.song || "");
+              const dash = full.indexOf(" - ");
+              const a = dash > 0 ? full.slice(0, dash).trim() : station.name;
+              const t = dash > 0 ? full.slice(dash + 3).trim() : full;
+              const rawImg = String(s.img || "").trim().replace(/^\/+/, "");
+              const cover =
+                rawImg && !rawImg.includes("nocover")
+                  ? rawImg.startsWith("http")
+                    ? rawImg
+                    : ["https://myradio24.com", rawImg].join("/")
+                  : undefined;
+              if (t) {
+                parsed.push({
+                  id: `${s.songid || idx}_${cycle}`,
+                  artist: a,
+                  title: t,
+                  duration: s.time ? s.time.slice(0, 5) : undefined,
+                  cover,
+                });
+              }
+            });
+            cycle++;
+          }
         }
+
 
         setTracks(parsed);
       } catch {
@@ -193,7 +200,7 @@ export function EtherView() {
   }, [loadTracks]);
 
 
-    useEffect(() => {
+      useEffect(() => {
     if (tab !== "ether") return;
     setArtist("");
     setTrackTitle("");
@@ -204,7 +211,8 @@ export function EtherView() {
     setFeedback(null);
     void loadTracks();
     void loadOrders();
-  }, [tab, station.id, loadTracks, loadOrders]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, station.id]);
 
   const handleSelectTrack = (item: TrackItem) => {
     setArtist(item.artist);
@@ -212,7 +220,9 @@ export function EtherView() {
     setSelectedFileId(item.id);
     setFormOpen(true);
     setFeedback(null);
+    document.querySelector(".view.active")?.scrollTo({ top: 0, behavior: "smooth" });
   };
+
 
 
   const handleOrderSubmit = async (e: FormEvent) => {
