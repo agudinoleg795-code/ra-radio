@@ -271,19 +271,53 @@ export function PlayerView() {
             <span className="queue-name" style={{ fontSize: "12px" }}>Загрузка плейлиста...</span>
           </div>
         ) : (
-          history.slice(0, 4).map((h, i) => (
+                    history.slice(0, 4).map((h, i) => (
             <div
-              className="queue-row"
               key={`${h.time}-${i}`}
-              style={{ cursor: "default", padding: "3px 0", minHeight: "unset" }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "4px 0",
+                borderBottom: i < 3 ? "1px solid rgba(255,255,255,0.06)" : "none",
+              }}
             >
-              <span className="queue-idx" style={{ color: station.theme.accent, fontSize: "11px" }}>
+              <span
+                style={{
+                  color: station.theme.accent,
+                  fontSize: "11px",
+                  fontFamily: "monospace",
+                  flexShrink: 0,
+                }}
+              >
                 {h.time ? h.time.slice(0, 5) : "--:--"}
               </span>
-              <span className="queue-name" style={{ fontSize: "12px" }}>{h.song}</span>
-              {i === 0 ? <span className="queue-tag" style={{ fontSize: "9px" }}>БЫЛ</span> : null}
+              <span
+                style={{
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  flex: 1,
+                }}
+              >
+                {(h.song || "")
+                  .replace(/&#039;/g, "'")
+                  .replace(/&quot;/g, '"')
+                  .replace(/&amp;/g, "&")}
+              </span>
+              {i === 0 ? (
+                <span
+                  className="queue-tag"
+                  style={{ fontSize: "9px", flexShrink: 0 }}
+                >
+                  БЫЛ
+                </span>
+              ) : null}
             </div>
           ))
+
         )}
       </div>
 
