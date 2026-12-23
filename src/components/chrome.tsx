@@ -229,7 +229,8 @@ export function MiniPlayer() {
   const { tab, setTab, playing, togglePlay, track, status, station } = useRadio();
   const cover = getTrackCover(status);
   
-  if (tab === "player") return null;
+    return null;
+  
 
   return (
     <div className="dock" style={{ borderColor: station.theme.glow }}>
