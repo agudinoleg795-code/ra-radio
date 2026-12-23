@@ -183,27 +183,27 @@ function Shell() {
             padding: 6px !important;
           }
         }
-              /* Гарантированная прокрутка 1-й страницы с плейлистом на телефоне */
-      .app-shell:not(.desktop-mode) {
-        height: 100dvh !important;
+                    /* Показываем плейлист эфира и разрешаем скролл на телефоне */
+      .app-shell:not(.desktop-mode) .queue {
         display: flex !important;
         flex-direction: column !important;
-        overflow: hidden !important;
+      }
+      .app-shell:not(.desktop-mode) {
+        min-height: 100dvh !important;
+        height: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow-y: auto !important;
       }
       .app-shell:not(.desktop-mode) .views {
         flex: 1 1 auto !important;
-        min-height: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
       .app-shell:not(.desktop-mode) .view.active {
-        flex: 1 1 auto !important;
-        min-height: 0 !important;
-        overflow-y: auto !important;
-        -webkit-overflow-scrolling: touch !important;
-        padding-bottom: 110px !important;
+        overflow-y: visible !important;
+        padding-bottom: 95px !important;
       }
+
 
       `}</style>
 
