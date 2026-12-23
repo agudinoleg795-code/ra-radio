@@ -320,12 +320,17 @@ export function EtherView() {
     >
             
           
-            <div
+                        <div
         style={{
-          padding: "8px 0 14px",
+          background: "#121b28",
+          borderBottom: "1px solid #223044",
+          padding: "12px 16px 14px",
+          marginBottom: "10px",
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
+                          
+                    
         <div
           style={{
             display: "flex",
