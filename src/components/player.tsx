@@ -243,6 +243,50 @@ export function PlayerView() {
           </span>
         </div>
       ) : null}
+            {/* Плейлист последних треков прямо на главном экране */}
+      <div
+        className="queue"
+        style={{
+          borderColor: station.theme.glow,
+          padding: "8px 10px",
+          gap: "4px",
+        }}
+      >
+        <div className="queue-head" style={{ marginBottom: "2px" }}>
+          <span className="next-kicker" style={{ fontSize: "10px" }}>
+            ИГРАЛИ В ЭФИРЕ {history.length > 0 ? `· ${history.length}` : ""}
+          </span>
+          <button
+            className="queue-all"
+            style={{ color: station.theme.accent, fontSize: "10px" }}
+            onClick={() => setTab("ether")}
+          >
+            ЗАКАЗАТЬ ТРЕК <ChevronRightIcon />
+          </button>
+        </div>
+
+        {history.length === 0 ? (
+          <div className="queue-row" style={{ padding: "3px 0" }}>
+            <span className="queue-idx" style={{ color: station.theme.accent, fontSize: "11px" }}>--:--</span>
+            <span className="queue-name" style={{ fontSize: "12px" }}>Загрузка плейлиста...</span>
+          </div>
+        ) : (
+          history.slice(0, 4).map((h, i) => (
+            <div
+              className="queue-row"
+              key={`${h.time}-${i}`}
+              style={{ cursor: "default", padding: "3px 0", minHeight: "unset" }}
+            >
+              <span className="queue-idx" style={{ color: station.theme.accent, fontSize: "11px" }}>
+                {h.time ? h.time.slice(0, 5) : "--:--"}
+              </span>
+              <span className="queue-name" style={{ fontSize: "12px" }}>{h.song}</span>
+              {i === 0 ? <span className="queue-tag" style={{ fontSize: "9px" }}>БЫЛ</span> : null}
+            </div>
+          ))
+        )}
+      </div>
+
       <div
         className={cn("deck", (playing || connecting) && "playing")}
         style={{ borderColor: station.theme.glow }}
