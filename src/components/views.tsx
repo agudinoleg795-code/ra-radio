@@ -50,68 +50,86 @@ export function EtherView() {
 
   const tableEndpoint = station.tableUrl;
 
-         const loadTracks = useCallback(
+           const loadTracks = useCallback(
     async (opts?: { search?: string; abc?: string }) => {
       setLoadingTracks(true);
       try {
-        const params = new URLSearchParams({ cmd: "table_files" });
+        const baseUrl =
+          station.id === "rockataka"
+            ? ["https://rock-ataka.ru", "zakaz"].join("/")
+            : station.tableUrl;
+
+        const params = new URLSearchParams();
         if (opts?.search && opts.search.trim()) {
           params.set("search", opts.search.trim());
         } else if (opts?.abc && opts.abc !== "all") {
           params.set("abc", opts.abc);
         }
 
-        const url = `${station.tableUrl}?${params.toString()}&_=${Date.now()}`;
-        let rawText = "";
+        const qs = params.toString();
+        const url = qs ? `${baseUrl}?${qs}` : baseUrl;
+        let html = "";
 
         try {
           const res = await CapacitorHttp.get({
             url,
             headers: {
-              "X-Requested-With": "XMLHttpRequest",
-              Accept: "application/json, text/javascript, */*; q=0.01",
+              "User-Agent":
+                "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
             },
           });
-          rawText = typeof res.data === "string" ? res.data : JSON.stringify(res.data || {});
+          html = typeof res.data === "string" ? res.data : JSON.stringify(res.data || "");
         } catch {
-          const res = await fetch(url, {
-            headers: { "X-Requested-With": "XMLHttpRequest" },
-          });
-          rawText = await res.text();
+          const res = await fetch(url);
+          html = await res.text();
         }
 
-        const data = JSON.parse(rawText);
-        const rawList = Array.isArray(data?.files)
-          ? data.files
-          : Array.isArray(data)
-            ? data
-            : [];
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const covers = Array.from(doc.querySelectorAll("img"))
+          .map((img) => (img.getAttribute("src") || "").trim())
+          .filter((src) => src && !src.includes("logo") && !src.includes("icon"));
 
-        const parsed: TrackItem[] = rawList.map((item: Record<string, unknown>, idx: number) => {
-          const full = String(item.song || item.title || "");
-          let a = String(item.artist || item.songartist || "").trim();
-          let t = String(item.songname || item.name || "").trim();
-          if ((!a || !t) && full.includes(" - ")) {
-            const d = full.indexOf(" - ");
-            if (!a) a = full.slice(0, d).trim();
-            if (!t) t = full.slice(d + 3).trim();
+        const bodyText = doc.body ? doc.body.innerText || doc.body.textContent || "" : html;
+        const lines = bodyText
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && l !== "Обложка музыкального трека");
+
+        const startIdx = lines.findIndex(
+          (l) => l.includes("Случайные результаты") || l.includes("Результаты поиска")
+        );
+        const sliceStart = startIdx >= 0 ? startIdx + 1 : 0;
+
+        const parsed: TrackItem[] = [];
+        let coverCursor = 1;
+
+        for (let i = sliceStart; i < lines.length - 2; i++) {
+          const line = lines[i];
+          if (line === "В ротации" || line.startsWith("© Онлайн радио")) break;
+          if (/^\d{1,2}:\d{2}$/.test(line)) {
+            const artist = lines[i + 1];
+            const title = lines[i + 2];
+            if (artist && title && !/^\d{1,2}:\d{2}$/.test(artist)) {
+              const rawImg = (covers[coverCursor] || "").replace(/^\/+/, "");
+              coverCursor++;
+              const cover =
+                rawImg && !rawImg.includes("nocover")
+                  ? rawImg.startsWith("http")
+                    ? rawImg
+                    : ["https://myradio24.com", rawImg].join("/")
+                  : undefined;
+
+              parsed.push({
+                id: String(parsed.length + 1),
+                artist,
+                title,
+                duration: line,
+                cover,
+              });
+              i += 2;
+            }
           }
-          const rawImg = String(item.img || item.cover || "").trim().replace(/^\/+/, "");
-          const cover =
-            rawImg && !rawImg.includes("nocover")
-              ? rawImg.startsWith("http")
-                ? rawImg
-                : ["https://myradio24.com", rawImg].join("/")
-              : undefined;
-
-          return {
-            id: String(item.fileid || item.id || idx),
-            artist: a || "Неизвестный исполнитель",
-            title: t || full || "Без названия",
-            duration: item.duration ? String(item.duration) : undefined,
-            cover,
-          };
-        });
+        }
 
         setTracks(parsed);
       } catch {
@@ -120,8 +138,9 @@ export function EtherView() {
         setLoadingTracks(false);
       }
     },
-    [station.tableUrl]
+    [station.id, station.tableUrl]
   );
+
 
   
  
