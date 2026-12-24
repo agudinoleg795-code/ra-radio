@@ -2,6 +2,12 @@ import { CapacitorHttp } from "@capacitor/core";
 export type StationId = "rockataka" | "sintezi" | "iridium" | "nevermind";
 export type Quality = 128 | 96;
 
+
+const STREAM_HOST = ["https://myradio24.org", ""].join("/");
+const API_HOST = ["https://myradio24.com", ""].join("/");
+const VK_HOST = ["https://vk.ru", ""].join("/");
+
+
 export interface StationTheme {
   accent: string;
   accentAlt: string;
