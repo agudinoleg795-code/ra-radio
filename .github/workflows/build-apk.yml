@@ -30,7 +30,7 @@ jobs:
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "ru.rokataka.radio",
-            "appName": "Рок Атака",
+            "appName":"Радио Атака",
             "webDir": "dist",
             "plugins": {
               "CapacitorHttp": {
