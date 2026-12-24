@@ -32,9 +32,6 @@ export interface StationConfig {
   theme: StationTheme;
 }
 
-const STREAM_HOST = "https://myradio24.org";
-const API_HOST = "https://myradio24.com";
-const VK_HOST = "https://vk.ru";
 
 export const STATIONS: Record<StationId, StationConfig> = {
   rockataka: {
