@@ -3,7 +3,6 @@ import sinteziLogo from "../assets/sintezi.jpg";
 import iridiumLogo from "../assets/iridium.jpg";
 import nevermindLogo from "../assets/nevermind.jpg";
 
-
 const CHANNEL_LOGOS: Record<string, string> = {
   rockataka: atakaLogo,
   sintezi: sinteziLogo,
@@ -12,10 +11,9 @@ const CHANNEL_LOGOS: Record<string, string> = {
 };
 
 import logoImg from "../assets/logo.png";
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useRadio, type Tab } from "../store";
 import { getTrackCover, STATION_LIST } from "../lib/radio";
-
 import { cn } from "../utils/cn";
 import {
   DiscIcon,
@@ -53,50 +51,43 @@ function Ticker() {
 }
 
 export function TopBar() {
-  const { status, quality, station, stationId, setStation } = useRadio();
+  const { status, station, stationId, setStation } = useRadio();
   const onAir = status ? Number(status.online) === 1 : true;
-  const [clock, setClock] = useState(() => new Date());
-
-  useEffect(() => {
-    const id = setInterval(() => setClock(new Date()), 20000);
-    return () => clearInterval(id);
-  }, []);
-
-  const hhmm = `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`;
 
   return (
     <header className="topbar" style={{ borderBottomColor: station.theme.glow }}>
       <div className="topbar-row">
-                  <div
-            className="mark"
-            style={{
-              background: "#111116",
-              boxShadow: `0 0 16px ${station.theme.glow}`,
-              overflow: "hidden",
-              padding: 0,
-            }}
-          >
-            <img
-              src={logoImg}
-              
-              alt="RA"
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
-          </div>
-        
+        <div
+          className="mark"
+          style={{
+            background: "#111116",
+            boxShadow: `0 0 16px ${station.theme.glow}`,
+            overflow: "hidden",
+            padding: 0,
+          }}
+        >
+          <img
+            src={logoImg}
+            alt="RA"
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        </div>
+
         <div className="brand-copy">
           <div className="brand-kicker" style={{ color: station.theme.accent }}>
             {station.tagline}
           </div>
-          <div className="brand-name">
-            {station.name}
-          </div>
+          <div className="brand-name">{station.name}</div>
         </div>
         <div className="top-actions">
           <span className="live-badge" style={{ borderColor: station.theme.accent }}>
             <span
               className={cn("live-dot", !onAir && "off")}
-              style={onAir ? { background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` } : undefined}
+              style={
+                onAir
+                  ? { background: station.theme.accent, boxShadow: `0 0 8px ${station.theme.accent}` }
+                  : undefined
+              }
             />
             {onAir ? "LIVE" : "OFF"}
           </span>
@@ -113,7 +104,7 @@ export function TopBar() {
           marginBottom: "8px",
         }}
       >
-                {STATION_LIST.map((st) => {
+        {STATION_LIST.map((st) => {
           const active = st.id === stationId;
           const btnLogo = CHANNEL_LOGOS[st.id] || logoImg;
           return (
@@ -149,7 +140,7 @@ export function TopBar() {
                   display: "block",
                 }}
               />
-                            <span
+              <span
                 style={{
                   color: active ? "#ffffff" : "rgba(255,255,255,0.78)",
                   fontWeight: active ? 700 : 600,
@@ -169,26 +160,9 @@ export function TopBar() {
                   ? "Iridium"
                   : "Nevermind"}
               </span>
-
             </button>
           );
         })}
-
-      </div>
-
-      <div className="status-strip">
-        <div className="status-cell">
-          <span>КАНАЛ</span>
-          <b style={{ color: station.theme.accent }}>{station.shortName} · LIVE</b>
-        </div>
-        <div className="status-cell">
-          <span>ПОТОК</span>
-          <b className="orange">{quality} KBPS</b>
-        </div>
-        <div className="status-cell">
-          <span>ВРЕМЯ</span>
-          <b>{hhmm}</b>
-        </div>
       </div>
 
       <Ticker />
@@ -197,8 +171,8 @@ export function TopBar() {
 }
 
 const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: "player", label: "Плеер", icon: <DiscIcon /> },
-  { id: "ether", label: "Эфир и Заказ", icon: <ListIcon /> },
+  { id: "player", label: "Плейлист", icon: <DiscIcon /> },
+  { id: "ether", label: "Стол заказов", icon: <ListIcon /> },
   { id: "info", label: "О радио", icon: <InfoIcon /> },
 ];
 
@@ -226,11 +200,10 @@ export function BottomNav() {
 }
 
 export function MiniPlayer() {
-  const { tab, setTab, playing, togglePlay, track, status, station } = useRadio();
+  const { setTab, playing, togglePlay, track, status, station } = useRadio();
   const cover = getTrackCover(status);
-  
-    return null;
-  
+
+  return null;
 
   return (
     <div className="dock" style={{ borderColor: station.theme.glow }}>
@@ -245,10 +218,9 @@ export function MiniPlayer() {
           fontWeight: 900,
           fontSize: "14px",
           overflow: "hidden",
-          
         }}
       >
-                {cover ? (
+        {cover ? (
           <img
             src={cover}
             alt={track.title}
@@ -260,11 +232,12 @@ export function MiniPlayer() {
         ) : (
           station.shortName
         )}
-        
       </div>
       <div className="dock-info" onClick={() => setTab("player")}>
         <div className="dock-title">{track.title}</div>
-        <div className="dock-sub">{station.name} • {track.artist}</div>
+        <div className="dock-sub">
+          {station.name} • {track.artist}
+        </div>
       </div>
       <div className={cn("dock-vu", playing && "on")}>
         <i style={{ background: station.theme.accent }} />
