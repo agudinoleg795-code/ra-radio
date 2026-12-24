@@ -89,10 +89,10 @@ jobs:
           keytool -genkeypair -v -keystore ra-release.keystore -alias ra_key -keyalg RSA -keysize 2048 -validity 10000 -storepass rokataka2026 -keypass rokataka2026 -dname "CN=RokAtaka, OU=Radio, O=RA, L=Moscow, S=Moscow, C=RU"
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks ra-release.keystore --ks-pass pass:rokataka2026 --key-pass pass:rokataka2026 --out app/build/outputs/apk/release/RA-RockAtaka-RuStore.apk app/build/outputs/apk/release/app-release-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks ra-release.keystore --ks-pass pass:rokataka2026 --key-pass pass:rokataka2026 --out app/build/outputs/apk/release/RA-RadioAtaka-RuStore.apk app/build/outputs/apk/release/app-release-aligned.apk
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: RA-RockAtaka-APK
-          path: android/app/build/outputs/apk/release/RA-RockAtaka-RuStore.apk
+          name: RA-RadioAtaka-APK
+          path: android/app/build/outputs/apk/release/RadioAtaka-RuStore.apk
