@@ -2,9 +2,20 @@ import { Browser } from "@capacitor/browser";
 import { CapacitorHttp } from "@capacitor/core";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useRadio } from "../store";
-import { getTrackCover, isOnAir, STATION_LIST } from "../lib/radio";
+import { isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
 
+import atakaLogo from "../assets/ataka.jpg";
+import sinteziLogo from "../assets/sintezi.jpg";
+import iridiumLogo from "../assets/iridium.jpg";
+import nevermindLogo from "../assets/nevermind.jpg";
+
+const STATION_LOGOS: Record<string, string> = {
+  rockataka: atakaLogo,
+  sintezi: sinteziLogo,
+  iridium: iridiumLogo,
+  nevermind: nevermindLogo,
+};
 
 interface OrderItem {
   id: string;
@@ -14,8 +25,7 @@ interface OrderItem {
 }
 
 export function EtherView() {
-  const { tab, station, status, track, quality, setQuality } = useRadio();
-  const liveCover = getTrackCover(status);
+  const { tab, station } = useRadio();
 
   const [artist, setArtist] = useState("");
   const [trackTitle, setTrackTitle] = useState("");
@@ -53,9 +63,10 @@ export function EtherView() {
         setTotalQueue(Number(queueMatch[1]) || 0);
       }
     } catch {
-      // ignore network error on queue check
+      // ignore
     }
   }, [station.id, station.tableUrl]);
+
   useEffect(() => {
     if (tab !== "ether") return;
     setArtist("");
@@ -63,7 +74,6 @@ export function EtherView() {
     setFeedback(null);
     void loadOrders();
   }, [tab, station.id, loadOrders]);
-
   const handleOrderSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!artist.trim() || !trackTitle.trim() || !fromName.trim()) {
@@ -133,21 +143,22 @@ export function EtherView() {
 
   const labelStyle: CSSProperties = {
     display: "block",
-    color: "#c8d4e3",
-    fontSize: "13px",
-    fontWeight: 600,
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: "12px",
+    fontWeight: 700,
+    letterSpacing: "0.4px",
     marginBottom: "6px",
   };
 
   const inputStyle: CSSProperties = {
     width: "100%",
     boxSizing: "border-box",
-    background: "#1c2840",
-    border: "1px solid #354769",
-    borderRadius: "6px",
+    background: "rgba(10, 8, 18, 0.85)",
+    border: `1px solid ${station.theme.glow}`,
+    borderRadius: "8px",
     color: "#ffffff",
     fontSize: "14px",
-    padding: "10px 12px",
+    padding: "11px 12px",
     outline: "none",
     marginBottom: "12px",
     fontFamily: "inherit",
@@ -158,81 +169,11 @@ export function EtherView() {
       style={{ overflowY: "auto", paddingBottom: "90px" }}
     >
       <div
+        className="panel"
         style={{
-          background: "#131c2e",
-          border: "1px solid rgba(91, 155, 213, 0.2)",
-          borderRadius: "10px",
+          borderColor: station.theme.glow,
+          boxShadow: `0 10px 30px ${station.theme.glow}`,
           padding: "16px",
-          marginBottom: "14px",
-          color: "#d4dfed",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "12px",
-          }}
-        >
-          <span style={{ color: "#5b9bd5", fontSize: "15px", fontWeight: 700 }}>В эфире</span>
-          <span style={{ color: "#7086a3", fontSize: "12px" }}>{station.name}</span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-          <div
-            style={{
-              width: "76px",
-              height: "76px",
-              borderRadius: "8px",
-              overflow: "hidden",
-              background: "#1c2840",
-              border: "1px solid rgba(91, 155, 213, 0.3)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            {liveCover ? (
-              <img
-                src={liveCover}
-                alt={track.title}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            ) : (
-              <span style={{ color: "#5b9bd5", fontSize: "20px", fontWeight: 900 }}>
-                {station.shortName}
-              </span>
-            )}
-          </div>
-
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div
-              style={{
-                color: "#ffffff",
-                fontSize: "15px",
-                fontWeight: 700,
-                marginBottom: "4px",
-                lineHeight: 1.3,
-              }}
-            >
-              {track.artist}
-            </div>
-            <div style={{ color: "#c8d4e3", fontSize: "13px", lineHeight: 1.3 }}>
-              {track.title}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        style={{
-          background: "#131c2e",
-          border: "1px solid rgba(91, 155, 213, 0.2)",
-          borderRadius: "10px",
-          padding: "16px",
-          color: "#d4dfed",
         }}
       >
         <div
@@ -242,13 +183,20 @@ export function EtherView() {
             alignItems: "center",
             marginBottom: "14px",
             paddingBottom: "10px",
-            borderBottom: "1px solid rgba(91, 155, 213, 0.15)",
+            borderBottom: `1px solid ${station.theme.glow}`,
           }}
         >
-          <span style={{ color: "#5b9bd5", fontSize: "17px", fontWeight: 700 }}>
-            Стол заказов
+          <span
+            style={{
+              color: station.theme.accent,
+              fontSize: "16px",
+              fontWeight: 800,
+              letterSpacing: "0.5px",
+            }}
+          >
+            СТОЛ ЗАКАЗОВ · {station.name}
           </span>
-          <span style={{ color: "#8fa2b8", fontSize: "12px" }}>
+          <span style={{ color: "rgba(255,255,255,0.72)", fontSize: "12px" }}>
             В очереди: <b style={{ color: "#ffffff" }}>{totalQueue}</b>
           </span>
         </div>
@@ -271,6 +219,7 @@ export function EtherView() {
             placeholder="Например: Группа крови"
             style={inputStyle}
           />
+
           <label style={labelStyle}>От кого *</label>
           <input
             type="text"
@@ -304,7 +253,7 @@ export function EtherView() {
             }}
           />
 
-          <div style={{ color: "#7a8ca3", fontSize: "12px", marginBottom: "12px" }}>
+          <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "11px", marginBottom: "12px" }}>
             * — поля обязательные для заполнения
           </div>
 
@@ -313,14 +262,17 @@ export function EtherView() {
             disabled={submitting}
             style={{
               width: "100%",
-              background: "#2d5a9e",
-              border: "1px solid #4a7bc7",
-              borderRadius: "6px",
+              background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
+              border: `1px solid ${station.theme.accent}`,
+              boxShadow: `0 4px 16px ${station.theme.glow}`,
+              borderRadius: "8px",
               color: "#ffffff",
               fontSize: "14px",
-              fontWeight: 700,
+              fontWeight: 800,
               padding: "12px",
               cursor: submitting ? "wait" : "pointer",
+              textTransform: "uppercase",
+              letterSpacing: "0.5px",
             }}
           >
             {submitting ? "Отправка заказа..." : "Заказать музыку на радио"}
@@ -332,7 +284,7 @@ export function EtherView() {
             style={{
               padding: "10px 12px",
               marginBottom: "14px",
-              borderRadius: "6px",
+              borderRadius: "8px",
               fontSize: "13px",
               background:
                 feedback.type === "ok"
@@ -347,11 +299,11 @@ export function EtherView() {
         )}
 
         <div>
-          <div style={{ color: "#d4dfed", fontSize: "14px", fontWeight: 700, marginBottom: "4px" }}>
+          <div style={{ color: "#ffffff", fontSize: "13px", fontWeight: 800, marginBottom: "4px" }}>
             Ваши заказы
           </div>
-          <div style={{ color: "#8fa2b8", fontSize: "13px", lineHeight: 1.45 }}>
-            Ваш заказ в очереди <b style={{ color: "#ffffff" }}>{myQueuePos}</b>. Всего в очереди{" "}
+          <div style={{ color: "rgba(255,255,255,0.72)", fontSize: "13px", lineHeight: 1.45 }}>
+            Ваш заказ в очереди <b style={{ color: station.theme.accent }}>{myQueuePos}</b>. Всего в очереди{" "}
             <b style={{ color: "#ffffff" }}>{totalQueue}</b>.
           </div>
 
@@ -361,14 +313,15 @@ export function EtherView() {
                 <div
                   key={ord.id}
                   style={{
-                    background: "rgba(255, 255, 255, 0.04)",
+                    background: station.theme.badgeBg,
+                    border: `1px solid ${station.theme.glow}`,
                     padding: "8px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     fontSize: "12px",
-                    color: "#c8d4e3",
+                    color: "rgba(255,255,255,0.85)",
                   }}
                 >
-                  <div style={{ fontWeight: 600, color: "#ffffff", marginBottom: "2px" }}>
+                  <div style={{ fontWeight: 700, color: "#ffffff", marginBottom: "2px" }}>
                     {ord.song}
                   </div>
                   <div>
@@ -381,45 +334,14 @@ export function EtherView() {
           )}
         </div>
       </div>
-
-      <div className="panel" style={{ borderColor: station.theme.glow, marginTop: "14px" }}>
-        <div className="panel-head">
-          <span className="panel-title">КАЧЕСТВО ПОТОКА</span>
-          <span className="panel-note" style={{ color: station.theme.accent }}>
-            {quality === 128 ? "ВЫСОКИЙ" : "ЭКОНОМНЫЙ"} РЕЖИМ
-          </span>
-        </div>
-        <div className="channel-grid">
-          <button
-            className={cn("channel", quality === 128 && "active")}
-            style={quality === 128 ? { borderColor: station.theme.accent } : undefined}
-            onClick={() => setQuality(128)}
-          >
-            <b>128</b>
-            <span>KBPS · STEREO MP3</span>
-          </button>
-          {station.stream96 ? (
-            <button
-              className={cn("channel", quality === 96 && "active")}
-              style={quality === 96 ? { borderColor: station.theme.accent } : undefined}
-              onClick={() => setQuality(96)}
-            >
-              <b>96</b>
-              <span>KBPS · МОБИЛЬНЫЙ AAC</span>
-            </button>
-          ) : null}
-        </div>
-        <div className="stream-note">
-          ИСТОЧНИК: {station.name} ({(status?.djname || "AUTO-DJ").toUpperCase()})
-        </div>
-      </div>
     </section>
   );
 }
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
-    const onAir = isOnAir(status);
-  
+  const onAir = isOnAir(status);
+  const currentLogo = STATION_LOGOS[station.id];
+
   return (
     <section className={cn("view", tab === "info" && "active")}>
       <div className="view-head">
@@ -448,29 +370,71 @@ export function InfoView() {
         style={{
           background: station.theme.bgTint,
           borderColor: station.theme.glow,
-          minHeight: "155px",
+          padding: "16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          marginBottom: "14px",
         }}
       >
-        <div className="poster-overlay" />
-        <div className="poster-top">
-          <span className="stamp">FM · 24/7</span>
-          <span
-            className="poster-emblem"
-            style={{ background: station.theme.accent, color: "#fff" }}
-          >
-            {station.shortName}
-          </span>
-        </div>
-        <div className="poster-bottom">
-          <div className="poster-kicker" style={{ color: station.theme.accent }}>
-            {station.tagline}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="stamp" style={{ display: "inline-block", marginBottom: "8px" }}>
+              FM · 24/7
+            </span>
+            <div className="poster-kicker" style={{ color: station.theme.accent }}>
+              {station.tagline}
+            </div>
+            <div className="poster-title" style={{ marginTop: "2px" }}>
+              {station.name}
+            </div>
+            <div className="poster-sub">{station.genre}</div>
           </div>
-          <div className="poster-title">{station.name}</div>
-          <div className="poster-sub">{station.genre}</div>
-        </div>
-      </div>
 
-      <p className="about">{station.description}</p>
+          <div
+            style={{
+              width: "76px",
+              height: "76px",
+              borderRadius: "12px",
+              overflow: "hidden",
+              border: `2px solid ${station.theme.accent}`,
+              boxShadow: `0 0 18px ${station.theme.glow}`,
+              flexShrink: 0,
+              background: "#111116",
+            }}
+          >
+            <img
+              src={currentLogo}
+              alt={station.name}
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </div>
+        </div>
+
+        <p
+          style={{
+            position: "relative",
+            zIndex: 2,
+            margin: 0,
+            paddingTop: "10px",
+            borderTop: "1px solid rgba(255,255,255,0.1)",
+            fontSize: "13px",
+            lineHeight: 1.5,
+            color: "rgba(255,255,255,0.88)",
+          }}
+        >
+          {station.description}
+        </p>
+      </div>
 
       <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "14px" }}>
         <div className="panel-head">
@@ -501,43 +465,65 @@ export function InfoView() {
                   onClick={() => setStation(st.id)}
                   style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
                 >
-                  <div style={{ fontWeight: 800, fontSize: "13px", color: "#fff" }}>
-                    {st.name} {active ? "•" : ""}
-                  </div>
                   <div
                     style={{
-                      fontSize: "11px",
-                      opacity: 0.72,
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      color: "#fff",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                     }}
                   >
-                    {st.genre}
+                    {st.name} {active ? "•" : ""}
                   </div>
                 </div>
-                <a
-                  href={st.vkUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    void Browser.open({ url: st.vkUrl });
-                  }}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: "6px",
-                    background: st.theme.accent,
-                    color: "#fff",
-                    fontWeight: 800,
-                    fontSize: "10px",
-                    textDecoration: "none",
-                    whiteSpace: "nowrap",
-                    flexShrink: 0,
-                  }}
-                >
-                  ВК ГРУППА
-                </a>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                  <a
+                    href={st.siteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void Browser.open({ url: st.siteUrl });
+                    }}
+                    style={{
+                      padding: "6px 9px",
+                      borderRadius: "6px",
+                      background: "rgba(255,255,255,0.08)",
+                      border: `1px solid ${st.theme.accent}`,
+                      color: "#fff",
+                      fontWeight: 800,
+                      fontSize: "10px",
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    САЙТ
+                  </a>
+                  <a
+                    href={st.vkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void Browser.open({ url: st.vkUrl });
+                    }}
+                    style={{
+                      padding: "6px 9px",
+                      borderRadius: "6px",
+                      background: st.theme.accent,
+                      color: "#fff",
+                      fontWeight: 800,
+                      fontSize: "10px",
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    ВК ГРУППА
+                  </a>
+                </div>
               </div>
             );
           })}
@@ -558,8 +544,6 @@ export function InfoView() {
           <span className="spec-value">24/7 · БЕЗ РЕКЛАМЫ</span>
         </div>
       </div>
-
-      
 
       <div className="footer-note">РАДИОСЕТЬ RA · РОК АТАКА · SINTEZI · IRIDIUM · NEVERMIND</div>
     </section>
