@@ -22,12 +22,13 @@ export interface StationConfig {
   statusUrl: string;
   tableUrl: string;
   vkUrl: string;
+  siteUrl: string;
   theme: StationTheme;
 }
 
-const STREAM_HOST = "https://myradio24.org/";
-const API_HOST = "https://myradio24.com/";
-const VK_HOST = "https://vk.ru/";
+const STREAM_HOST = "https://myradio24.org";
+const API_HOST = "https://myradio24.com";
+const VK_HOST = "https://vk.ru";
 
 export const STATIONS: Record<StationId, StationConfig> = {
   rockataka: {
@@ -42,6 +43,7 @@ export const STATIONS: Record<StationId, StationConfig> = {
     statusUrl: API_HOST + "users/rockataka/status.json",
     tableUrl: API_HOST + "ru/table/rockataka",
     vkUrl: VK_HOST + "clubrokataka",
+    siteUrl: "https://rock-ataka.ru",
     theme: {
       accent: "#ff2a3c",
       accentAlt: "#ff7b00",
@@ -62,15 +64,16 @@ export const STATIONS: Record<StationId, StationConfig> = {
     statusUrl: API_HOST + "users/sintezi/status.json",
     tableUrl: API_HOST + "ru/table/sintezi",
     vkUrl: VK_HOST + "sintezimusic",
+    siteUrl: "https://sintezi.ru",
     theme: {
-      accent: "#ff1e56",
-      accentAlt: "#ffac41",
-      glow: "rgba(255, 30, 86, 0.36)",
-      bgTint: "radial-gradient(circle at 50% 0%, rgba(145, 18, 52, 0.36) 0%, #08070c 72%)",
-      badgeBg: "rgba(255, 30, 86, 0.16)",
+      accent: "#6aaae8",
+      accentAlt: "#9ac7f5",
+      glow: "rgba(106, 170, 232, 0.38)",
+      bgTint: "radial-gradient(circle at 50% 0%, rgba(45, 95, 155, 0.38) 0%, #07090f 72%)",
+      badgeBg: "rgba(106, 170, 232, 0.18)",
     },
   },
-    iridium: {
+  iridium: {
     id: "iridium",
     shortName: "IR",
     name: "IRIDIUM",
@@ -81,6 +84,7 @@ export const STATIONS: Record<StationId, StationConfig> = {
     statusUrl: API_HOST + "users/iridium/status.json",
     tableUrl: API_HOST + "ru/table/iridium",
     vkUrl: VK_HOST + "radio_iridium",
+    siteUrl: "https://i-ridium.ru",
     theme: {
       accent: "#b5179e",
       accentAlt: "#d0a5ff",
@@ -89,7 +93,6 @@ export const STATIONS: Record<StationId, StationConfig> = {
       badgeBg: "rgba(181, 23, 158, 0.18)",
     },
   },
-
   nevermind: {
     id: "nevermind",
     shortName: "NM",
@@ -101,12 +104,13 @@ export const STATIONS: Record<StationId, StationConfig> = {
     statusUrl: API_HOST + "users/nevermind/status.json",
     tableUrl: API_HOST + "ru/table/nevermind",
     vkUrl: VK_HOST + "nevermindradio",
+    siteUrl: "https://nevermind-radio.ru",
     theme: {
-      accent: "#ff66b3",
-      accentAlt: "#ff99cc",
-      glow: "rgba(247, 37, 133, 0.38)",
-      bgTint: "radial-gradient(circle at 50% 0%, rgba(155, 17, 88, 0.38) 0%, #07050d 72%)",
-      badgeBg: "rgba(247, 37, 133, 0.16)",
+      accent: "#9238dd",
+      accentAlt: "#6aaae8",
+      glow: "rgba(146, 56, 221, 0.42)",
+      bgTint: "radial-gradient(circle at 50% 0%, rgba(112, 42, 175, 0.42) 0%, #07050d 72%)",
+      badgeBg: "rgba(146, 56, 221, 0.18)",
     },
   },
 };
@@ -133,9 +137,8 @@ export interface RadioStatus {
   artist?: string;
   songtitle?: string;
   title?: string;
-    img?: string;
+  img?: string;
   cover?: string;
-  
   listeners?: number | string;
   streams?: { mount?: string; kbps?: number | string; url?: string; format?: string }[];
   nextsongs?: StatusSong[];
@@ -156,6 +159,7 @@ export async function fetchStatus(station: StationConfig): Promise<RadioStatus> 
   if (!res.ok) throw new Error(`status ${res.status}`);
   return (await res.json()) as RadioStatus;
 }
+
 export function getTrackCover(status: RadioStatus | null): string | null {
   if (!status) return null;
   const raw =
@@ -168,7 +172,6 @@ export function getTrackCover(status: RadioStatus | null): string | null {
   if (clean.startsWith("http://") || clean.startsWith("https://")) return clean;
   return API_HOST + clean.replace(/^\/+/, "");
 }
-
 
 export function getStationStreamUrl(station: StationConfig, q: Quality): string {
   if (q === 96 && station.stream96) return station.stream96;
