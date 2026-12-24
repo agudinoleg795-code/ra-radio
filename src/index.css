@@ -2917,3 +2917,32 @@ input {
   padding-bottom: 96px !important;
     }
     
+/* ==================== ФИНАЛЬНЫЕ ПРАВКИ ПОД РАДИО АТАКА ==================== */
+.hero::before,
+.hero::after,
+.poster::before,
+.poster::after {
+  content: none !important;
+  display: none !important;
+}
+
+.hero {
+  height: auto !important;
+  min-height: 165px !important;
+  overflow: visible !important;
+}
+
+.poster {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.bottom-nav {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+
+.deck::before,
+.deck::after,
+.mark::after {
+  display: none !important;
+}
