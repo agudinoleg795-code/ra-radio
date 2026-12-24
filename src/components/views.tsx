@@ -186,19 +186,32 @@ export function EtherView() {
             borderBottom: `1px solid ${station.theme.glow}`,
           }}
         >
-          <span
-            style={{
-              color: station.theme.accent,
-              fontSize: "16px",
-              fontWeight: 800,
-              letterSpacing: "0.5px",
-            }}
-          >
-            СТОЛ ЗАКАЗОВ · {station.name}
-          </span>
-          <span style={{ color: "rgba(255,255,255,0.72)", fontSize: "12px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            <span
+              style={{
+                color: "rgba(255,255,255,0.75)",
+                fontSize: "12px",
+                fontWeight: 700,
+                letterSpacing: "0.8px",
+              }}
+            >
+              СТОЛ ЗАКАЗОВ
+            </span>
+            <span
+              style={{
+                color: station.theme.accent,
+                fontSize: "17px",
+                fontWeight: 800,
+                letterSpacing: "0.5px",
+              }}
+            >
+              {station.name}
+            </span>
+          </div>
+          <span style={{ color: "rgba(255,255,255,0.72)", fontSize: "12px", whiteSpace: "nowrap", flexShrink: 0 }}>
             В очереди: <b style={{ color: "#ffffff" }}>{totalQueue}</b>
           </span>
+
         </div>
 
         <form onSubmit={handleOrderSubmit} style={{ marginBottom: "14px" }}>
@@ -349,9 +362,8 @@ export function InfoView() {
           <div className="eyebrow" style={{ color: station.theme.accent }}>
             ИНФОРМАЦИЯ
           </div>
-          <h1 className="view-title">
-            О РАДИО <span style={{ color: station.theme.accent }}>RA</span>
-          </h1>
+            <h1 className="view-title">О РАДИО</h1>
+          
         </div>
         <span
           className={cn("live-chip", !onAir && "offline")}
