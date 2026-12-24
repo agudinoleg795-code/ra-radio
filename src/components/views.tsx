@@ -2,9 +2,9 @@ import { Browser } from "@capacitor/browser";
 import { CapacitorHttp } from "@capacitor/core";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useRadio } from "../store";
-import { getStationStreamUrl, getTrackCover, isOnAir, STATION_LIST } from "../lib/radio";
+import { getTrackCover, isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
-import { CheckIcon, CopyIcon } from "./icons";
+
 
 interface OrderItem {
   id: string;
@@ -418,29 +418,8 @@ export function EtherView() {
 }
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
-  const [copied, setCopied] = useState(false);
-  const onAir = isOnAir(status);
-  const url = getStationStreamUrl(station, quality);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = url;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-      } catch {
-        /* noop */
-      }
-      ta.remove();
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
+    const onAir = isOnAir(status);
+  
   return (
     <section className={cn("view", tab === "info" && "active")}>
       <div className="view-head">
@@ -580,35 +559,7 @@ export function InfoView() {
         </div>
       </div>
 
-      <div className="panel" style={{ borderColor: station.theme.glow, marginTop: "14px" }}>
-        <div className="panel-head">
-          <span className="panel-title">ПРЯМАЯ ССЫЛКА НА ПОТОК</span>
-        </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "8px" }}>
-          <code style={{ flex: 1, fontSize: "11px", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {url}
-          </code>
-          <button
-            onClick={copy}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-              padding: "6px 10px",
-              borderRadius: "6px",
-              background: station.theme.accent,
-              color: "#fff",
-              border: "none",
-              fontSize: "11px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "ГОТОВО" : "КОПИЯ"}
-          </button>
-        </div>
-      </div>
+      
 
       <div className="footer-note">РАДИОСЕТЬ RA · РОК АТАКА · SINTEZI · IRIDIUM · NEVERMIND</div>
     </section>
