@@ -121,8 +121,9 @@ export const STATIONS: Record<StationId, StationConfig> = {
 export const STATION_LIST: StationConfig[] = [
   STATIONS.rockataka,
   STATIONS.sintezi,
-  STATIONS.iridium,
   STATIONS.nevermind,
+  STATIONS.iridium,
+  
 ];
 
 export interface StatusSong {
