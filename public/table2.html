@@ -351,7 +351,8 @@
   <div id="my_table_cover"></div>
   <!--END TABLE2-->
 
-  <script src="https://jquery.com"></script>
+  <!--END TABLE2-->
+
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -359,19 +360,25 @@
       var accent = params.get("accent");
       var glow = params.get("glow");
 
-      if (accent) {
-        document.documentElement.style.setProperty("--accent", accent);
-      }
-      if (glow) {
-        document.documentElement.style.setProperty("--glow", glow);
-      }
+      if (accent) document.documentElement.style.setProperty("--accent", accent);
+      if (glow) document.documentElement.style.setProperty("--glow", glow);
 
-      var script = document.createElement("script");
-      script.src = "https://myradio24.com" + encodeURIComponent(radioId) + "/table.js?v=" + Date.now();
-      script.charset = "UTF-8";
-      document.body.appendChild(script);
+      // 1. Подключаем официальный скрипт движка MyRadio24 с правильным data-radio
+      var jq = document.createElement("script");
+      jq.src = "https://googleapis.com";
+      jq.onload = function () {
+        var mr = document.createElement("script");
+        mr.src = "https://myradio24.com";
+        mr.setAttribute("data-radio", radioId);
+        mr.setAttribute("data-interval", "15");
+        mr.setAttribute("data-vmid", "0");
+        mr.setAttribute("data-lang", "ru");
+        document.body.appendChild(mr);
+      };
+      document.body.appendChild(jq);
     })();
   </script>
 
 </body>
 </html>
+
