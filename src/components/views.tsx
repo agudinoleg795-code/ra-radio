@@ -80,7 +80,6 @@ async function openExternalLink(rawUrl: string) {
     }
   }
 }
-
 export function EtherView() {
   const { tab, station } = useRadio();
 
@@ -103,6 +102,7 @@ export function EtherView() {
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const tableEndpoint = station.tableUrl;
+
   const fetchTableData = useCallback(
     async (query = "") => {
       setLoadingTracks(true);
@@ -164,7 +164,6 @@ export function EtherView() {
     e.preventDefault();
     void fetchTableData(searchQuery);
   };
-
   const handleOrderSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!artist.trim() || !trackTitle.trim() || !fromName.trim()) {
@@ -245,6 +244,7 @@ export function EtherView() {
       setSubmitting(false);
     }
   };
+
   const labelStyle: CSSProperties = {
     display: "block",
     color: "rgba(255, 255, 255, 0.85)",
@@ -419,6 +419,289 @@ export function EtherView() {
             </div>
           )}
         </div>
+
+        <form onSubmit={handleOrderSubmit} style={{ marginBottom: "14px" }}>
+          <label style={labelStyle}>Артист *</label>
+          <input
+            type="text"
+            value={artist}
+            onChange={(e) => {
+              setArtist(e.target.value);
+              setSelectedTrackId("");
+            }}
+            placeholder="Например: Кино"
+            style={inputStyle}
+          />
+
+          <label style={labelStyle}>Название трека *</label>
+          <input
+            type="text"
+            value={trackTitle}
+            onChange={(e) => {
+              setTrackTitle(e.target.value);
+              setSelectedTrackId("");
+            }}
+            placeholder="Например: Группа крови"
+            style={inputStyle}
+          />
+
+          <label style={labelStyle}>От кого *</label>
+          <input
+            type="text"
+            value={fromName}
+            onChange={(e) => setFromName(e.target.value)}
+            placeholder="Ваше имя"
+            style={inputStyle}
+          />
+
+          <label style={labelStyle}>Для кого</label>
+          <input
+            type="text"
+            value={forName}
+            onChange={(e) => setForName(e.target.value)}
+            placeholder="Кому передаёте привет"
+            style={inputStyle}
+          />
+
+          <label style={labelStyle}>Комментарий</label>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={2}
+            placeholder="Текст поздравления или пожелания"
+            style={{
+              ...inputStyle,
+              height: "64px",
+              minHeight: "64px",
+              maxHeight: "64px",
+              resize: "none",
+            }}
+          />
+
+          <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "11px", marginBottom: "12px" }}>
+            * — поля обязательные для заполнения
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              width: "100%",
+              background: `linear-gradient(135deg, ${station.theme.accent}, ${station.theme.accentAlt})`,
+              border: `1px solid ${station.theme.accent}`,
+              boxShadow: `0 4px 16px ${station.theme.glow}`,
+              borderRadius: "8px",
+              color: "#ffffff",
+              fontSize: "14px",
+              fontWeight: 800,
+              padding: "12px",
+              cursor: submitting ? "wait" : "pointer",
+              textTransform: "uppercase",
+              letterSpacing: "0.5px",
+            }}
+          >
+            {submitting ? "Отправка заказа..." : "Заказать музыку на радио"}
+          </button>
+        </form>
+
+        {feedback && (
+          <div
+            style={{
+              padding: "10px 12px",
+              marginBottom: "14px",
+              borderRadius: "8px",
+              fontSize: "13px",
+              background:
+                feedback.type === "ok"
+                  ? "rgba(46, 160, 67, 0.2)"
+                  : "rgba(248, 81, 73, 0.2)",
+              border: `1px solid ${feedback.type === "ok" ? "#2ea043" : "#f85149"}`,
+              color: "#ffffff",
+            }}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div>
+          <div style={{ color: "#ffffff", fontSize: "13px", fontWeight: 800, marginBottom: "4px" }}>
+            Ваши заказы
+          </div>
+          <div style={{ color: "rgba(255,255,255,0.72)", fontSize: "13px", lineHeight: 1.45 }}>
+            Ваш заказ в очереди <b style={{ color: station.theme.accent }}>{myQueuePos}</b>. Всего в очереди{" "}
+            <b style={{ color: "#ffffff" }}>{totalQueue}</b>.
+          </div>
+
+          {orders.length > 0 && (
+            <div style={{ marginTop: "10px", display: "grid", gap: "6px" }}>
+              {orders.slice(0, 5).map((ord) => (
+                <div
+                  key={ord.id}
+                  style={{
+                    background: station.theme.badgeBg,
+                    border: `1px solid ${station.theme.glow}`,
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "rgba(255,255,255,0.85)",
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: "#ffffff", marginBottom: "2px" }}>
+                    {ord.song}
+                  </div>
+                  <div>
+                    {ord.from ? `От: ${ord.from} ` : ""}
+                    {ord.for ? `Для: ${ord.for}` : ""}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+export function InfoView() {
+  const { tab, station, stationId, setStation, status, quality } = useRadio();
+  const onAir = isOnAir(status);
+  const currentLogo = STATION_LOGOS[station.id];
+
+  return (
+    <section className={cn("view", tab === "info" && "active")}>
+      <div className="view-head">
+        <div>
+          <div className="eyebrow" style={{ color: station.theme.accent }}>
+            ИНФОРМАЦИЯ
+          </div>
+          <h1 className="view-title">О РАДИО</h1>
+        </div>
+        <span
+          className={cn("live-chip", !onAir && "offline")}
+          style={{ borderColor: onAir ? station.theme.accent : undefined }}
+        >
+          <span
+            className={cn("live-dot", !onAir && "off")}
+            style={{ background: onAir ? station.theme.accent : undefined }}
+          />
+          {onAir ? "LIVE" : "OFFLINE"}
+        </span>
+      </div>
+
+      <div
+        className="poster"
+        style={{
+          background: station.theme.bgTint,
+          borderColor: station.theme.glow,
+          padding: "16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          marginBottom: "14px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="stamp" style={{ display: "inline-block", marginBottom: "8px" }}>
+              FM · 24/7
+            </span>
+            <div className="poster-kicker" style={{ color: station.theme.accent }}>
+              {station.tagline}
+            </div>
+            <div className="poster-title" style={{ marginTop: "2px" }}>
+              {station.name}
+            </div>
+            <div className="poster-sub">{station.genre}</div>
+          </div>
+
+          <div
+            style={{
+              width: "76px",
+              height: "76px",
+              borderRadius: "12px",
+              overflow: "hidden",
+              border: `2px solid ${station.theme.accent}`,
+              boxShadow: `0 0 18px ${station.theme.glow}`,
+              flexShrink: 0,
+              background: "#111116",
+            }}
+          >
+            <img
+              src={currentLogo}
+              alt={station.name}
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </div>
+        </div>
+
+        <p
+          style={{
+            position: "relative",
+            zIndex: 2,
+            margin: 0,
+            paddingTop: "10px",
+            borderTop: "1px solid rgba(255,255,255,0.1)",
+            fontSize: "13px",
+            lineHeight: 1.5,
+            color: "rgba(255,255,255,0.88)",
+          }}
+        >
+          {station.description}
+        </p>
+      </div>
+
+      <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "14px" }}>
+        <div className="panel-head">
+          <span className="panel-title">ВСЕ СТАНЦИИ СЕТИ</span>
+          <span className="panel-note">4 КАНАЛА</span>
+        </div>
+        <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
+          {STATION_LIST.map((st) => {
+            const active = st.id === stationId;
+            return (
+              <div
+                key={st.id}
+                onClick={() => setStation(st.id)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  overflow: "hidden",
+                  padding: "10px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  background: active ? st.theme.badgeBg : "rgba(255,255,255,0.03)",
+                  border: active
+                    ? `1px solid ${st.theme.accent}`
+                    : "1px solid rgba(255,255,255,0.06)",
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      color: "#ffffff",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {st.name} {active ? "•" : ""}
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
                   <button
                     type="button"
                     onClick={(e) => {
