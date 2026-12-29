@@ -20,7 +20,7 @@ jobs:
 
       - name: Install and build web
         run: |
-         npm install @capacitor/core@7 @capacitor/browser@7 @jofr/capacitor-media-session@7
+         npm install @capacitor/core@7 @capacitor/browser@7 @jofr/capacitor-media-session
                    
                    
                     
