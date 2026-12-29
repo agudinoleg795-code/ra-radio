@@ -211,6 +211,98 @@ export function EtherView() {
       setSending(false);
     }
   };
+    return (
+    <section className={cn("view", tab === "ether" && "active")} style={{ paddingBottom: "84px" }}>
+      <div className="panel" style={{ borderColor: station.theme.glow, boxShadow: `0 10px 30px ${station.theme.glow}` }}>
+        <div style={{ marginBottom: "10px", paddingBottom: "8px", borderBottom: `1px solid ${station.theme.glow}` }}>
+          <span style={{ color: station.theme.accent, fontSize: "15px", fontWeight: 800 }}>
+            СТОЛ ЗАКАЗОВ · {station.name}
+          </span>
+        </div>
+
+        {closedMsg && (
+          <div style={{ padding: "10px", marginBottom: "10px", borderRadius: "8px", background: "rgba(248,81,73,0.16)", border: "1px solid #f85149", fontSize: "12px", color: "#fff" }}>
+            {closedMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmitOrder} style={{ display: "grid", gap: "8px", marginBottom: "14px" }}>
+          <input type="text" placeholder="Артист *" value={artist} onChange={(e) => setArtist(e.target.value)} required
+            style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px" }} />
+          <input type="text" placeholder="Название трека *" value={song} onChange={(e) => setSong(e.target.value)} required
+            style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+            <input type="text" placeholder="От кого *" value={fromName} onChange={(e) => setFromName(e.target.value)} required
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px" }} />
+            <input type="text" placeholder="Для кого" value={forName} onChange={(e) => setForName(e.target.value)}
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px" }} />
+          </div>
+          <textarea rows={2} placeholder="Комментарий" value={comment} onChange={(e) => setComment(e.target.value)}
+            style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px", resize: "none" }} />
+
+          {notice && (
+            <div style={{ padding: "8px 10px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, color: "#fff",
+              background: notice.ok ? "rgba(46,160,67,0.22)" : "rgba(248,81,73,0.22)",
+              border: `1px solid ${notice.ok ? "#2ea043" : "#f85149"}` }}>
+              {notice.text}
+            </div>
+          )}
+
+          <button type="submit" disabled={sending}
+            style={{ width: "100%", padding: "11px", borderRadius: "8px", border: "none", background: station.theme.accent, color: "#fff", fontWeight: 800, fontSize: "13px", cursor: "pointer" }}>
+            {sending ? "ОТПРАВКА..." : "ЗАКАЗАТЬ МУЗЫКУ НА РАДИО"}
+          </button>
+        </form>
+        <form onSubmit={handleSearch} style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+          <input type="text" placeholder="Поиск: Artist - Title" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ flex: 1, minWidth: 0, padding: "9px 10px", borderRadius: "8px", border: `1px solid ${station.theme.glow}`, background: "rgba(10,8,18,0.9)", color: "#fff", fontSize: "13px" }} />
+          <button type="submit"
+            style={{ padding: "0 14px", borderRadius: "8px", border: `1px solid ${station.theme.accent}`, background: station.theme.badgeBg, color: "#fff", fontWeight: 800, fontSize: "12px", cursor: "pointer" }}>
+            ПОИСК
+          </button>
+        </form>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "12px" }}>
+          {ABC_LETTERS.map((l) => (
+            <button key={l} type="button" onClick={() => handleLetter(l)}
+              style={{ padding: "4px 6px", borderRadius: "5px", border: activeLetter === l ? `1px solid ${station.theme.accent}` : "1px solid rgba(255,255,255,0.1)",
+                background: activeLetter === l ? station.theme.accent : "rgba(255,255,255,0.04)", color: "#fff", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}>
+              {l}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ fontSize: "12px", fontWeight: 800, color: "rgba(255,255,255,0.7)", marginBottom: "8px" }}>
+          {loading ? "ЗАГРУЗКА БАЗЫ ТРЕКОВ..." : "БАЗА ТРЕКОВ · НАЖМИТЕ ДЛЯ ВЫБОРА:"}
+        </div>
+
+        <div style={{ display: "grid", gap: "6px" }}>
+          {!loading && tracks.length === 0 && (
+            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.55)", padding: "8px 0" }}>
+              Список пуст или введите запрос в поиск выше.
+            </div>
+          )}
+          {tracks.map((t) => (
+            <div key={t.id} onClick={() => handleSelectTrack(t)}
+              style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px", borderRadius: "8px", cursor: "pointer",
+                background: selectedId === t.id ? station.theme.badgeBg : "rgba(255,255,255,0.03)",
+                border: selectedId === t.id ? `1px solid ${station.theme.accent}` : "1px solid rgba(255,255,255,0.06)" }}>
+              {t.cover ? (
+                <img src={t.cover} alt="" style={{ width: "40px", height: "40px", borderRadius: "6px", objectFit: "cover", flexShrink: 0 }} />
+              ) : null}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "13px", fontWeight: 800, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.artist}</div>
+                <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.72)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.title}</div>
+              </div>
+              {t.duration && <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", flexShrink: 0 }}>{t.duration}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
   const onAir = isOnAir(status);
