@@ -147,10 +147,17 @@
   var glow = params.get("glow");
   if (accent) document.documentElement.style.setProperty("--accent", accent);
   if (glow) document.documentElement.style.setProperty("--glow", glow);
-    document.write('<scr' + 'ipt src="https://code.jquery.com' + '/jquery-3.7.1.min.js"></scr' + 'ipt>');
-  document.write('<scr' + 'ipt src="https://myradio24.com' + '/player/player.js?v3.31" data-radio="' + radio + '" data-vm="1" data-lang="ru"></scr' + 'ipt>');
- 
+
+  var host = "myradio24" + ".com";
+  var jqUrl = "https://ajax.googleapis" + ".com/ajax/libs/jquery/3.7.1/jquery.min.js";
+  var plUrl = "https://" + host + "/player/player.js?v3.31";
+
+  document.write('<scr' + 'ipt src="' + jqUrl + '"></scr' + 'ipt>');
+  document.write('<scr' + 'ipt src="' + plUrl + '" data-radio="' + radio + '" data-vm="1" data-lang="ru"></scr' + 'ipt>');
 </script>
+</body>
+</html>
+
 </body>
 </html>
 
