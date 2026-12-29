@@ -1,4 +1,5 @@
 import { Browser } from "@capacitor/browser";
+import { useMemo } from "react";
 import { useRadio } from "../store";
 import { isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
@@ -30,6 +31,155 @@ async function openExternalLink(rawUrl: string) {
 
 export function EtherView() {
   const { tab, station } = useRadio();
+
+  const table2SrcDoc = useMemo(() => {
+    const accent = station.theme.accent;
+    const glow = station.theme.glow;
+    const radioSlug = station.id;
+
+    return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  * { box-sizing: border-box; max-width: 100%; }
+  html, body {
+    margin: 0;
+    padding: 6px;
+    background: transparent;
+    color: #f3f3f7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    overflow-x: hidden;
+  }
+  h1 { display: none; }
+  #my_table_off {
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(248, 81, 73, 0.16);
+    border: 1px solid #f85149;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+  #my_table_form div { margin-bottom: 8px; font-weight: 700; font-size: 12px; color: rgba(255,255,255,0.85); }
+  input[type="text"], textarea {
+    width: 100% !important;
+    margin-top: 4px;
+    padding: 10px 11px;
+    border-radius: 8px;
+    border: 1px solid ${glow};
+    background: rgba(10, 8, 18, 0.9);
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: ${accent}; }
+  button {
+    width: 100%;
+    padding: 11px;
+    margin-top: 6px;
+    border-radius: 8px;
+    border: 1px solid ${accent};
+    background: ${accent};
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #my_table_search_form { display: flex; gap: 6px; margin-top: 8px; }
+  #my_table_search_form input { flex: 1; margin-top: 0; }
+  #my_table_search_form button { width: auto; padding: 0 14px; margin-top: 0; }
+  #my_table_abc { line-height: 1.9; word-break: break-word; }
+  #my_table_abc a {
+    color: ${accent};
+    text-decoration: none;
+    font-weight: 700;
+    padding: 2px 5px;
+    display: inline-block;
+  }
+  .my_table_song {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 6px;
+    border-radius: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer;
+  }
+  .my_table_song:hover, .my_table_song:active { background: rgba(255,255,255,0.08); }
+  .my_table_song_length { font-size: 11px; color: rgba(255,255,255,0.55); flex-shrink: 0; }
+  .my_table_song_artist { color: #ffffff; font-size: 13px; }
+  .my_table_song_title { color: rgba(255,255,255,0.75); font-size: 12px; }
+  .my_table_order { border-bottom: 1px solid rgba(255,255,255,0.1); }
+  p { color: rgba(255,255,255,0.65); font-size: 12px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id=my_table_off style='display:none; text-align:center;'>Сейчас заказы не принимаются, попробуйте позже.</div>
+
+<form id=my_table_form action='' method=post accept-charset="UTF-8" style="display:none;">
+  <input type=hidden name=act value='table_order'>
+  <input type=hidden id=my_table_fileid name=fileid>
+  <div>
+    <div>Артист*<br><input type=text id=my_table_artist maxlength=50 required value=''></div>
+    <div>Название трека*<br><input type=text id=my_table_song maxlength=50 required value=''></div>
+    <div>От кого*:<br><input type=text id=my_table_from maxlength=30 required value=''></div>
+    <div>Для кого:<br><input type=text id=my_table_for maxlength=30 value=''></div>
+  </div>
+  Комментарий<br>
+  <textarea id=my_table_comment rows=2 maxlength=500></textarea><br>
+  * - поля обязательные для заполнения<br>
+  <button>Заказать музыку на радио</button>
+</form>
+
+<b>Ваши заказы</b><br>
+Ваш заказ в очереди <b class=my_table_waiting>0</b>. Всего в очереди <b class=my_table_turn>0</b>.<br>
+
+<div id='my_table_order_html' style='display:none;'>
+  <div class='my_table_order' style='display: flex; align-items: center; gap: 12px; padding:8px 0;'>
+    <div class='my_table_order_statushtml'></div>
+    <div style='flex:1;'>
+      <b class='my_table_order_song'></b><br>
+      От: <span class='my_table_order_from'></span> &nbsp;
+      Для: <span class='my_table_order_for'></span><br>
+      <div class='my_table_order_comment'></div>
+    </div>
+  </div>
+</div>
+
+<div id=my_table_orders></div><br>
+
+<form id=my_table_search_form action='' method=post onsubmit='return $.table_search(this.search.value);' style='display:none;'>
+  <input id=my_table_search_input type=text name=search placeholder='Artist - Title' value=''>
+  <button>Поиск</button>
+</form><br>
+<div id=my_table_abc></div><br>
+
+<p>Не нашли ваш любимый трек? Напишите его в комментарии к заказу любого другого трека и мы зальем его максимально быстро!</p>
+
+<div id=my_table_random style='display:none;'><b>Случайные результаты</b> - для заказа нажмите на трек</div>
+<div id=my_table_search style='display:none;'><b>Результаты поиска</b> - для заказа нажмите на трек</div><br>
+
+<div id='my_table_song_html' style='display:none;'>
+  <div class='my_table_song'>
+    <img class='my_table_song_cover' width=45 height=45 style='border-radius:6px; object-fit:cover;' alt="Обложка">
+    <div class='my_table_song_length'></div>
+    <div style='flex:1; min-width:0;'>
+      <b class='my_table_song_artist'></b>
+      <div class='my_table_song_title'></div>
+    </div>
+  </div>
+</div>
+
+<div id=my_table_songs></div><br>
+<div id=my_table_cover style='display:none;'></div>
+
+<script src="https://myradio24.com" data-radio="${radioSlug}" data-vm="1" data-lang="ru"></script>
+</body>
+</html>`;
+  }, [station.id, station.theme.accent, station.theme.glow]);
 
   return (
     <section
@@ -65,29 +215,18 @@ export function EtherView() {
           </span>
         </div>
 
-        <div
+        <iframe
+          key={station.id}
+          srcDoc={table2SrcDoc}
+          title={`Стол заказов ${station.name}`}
           style={{
             width: "100%",
             flex: 1,
             minHeight: "440px",
-            overflow: "hidden",
-            borderRadius: "8px",
-            background: "#0d0b14",
-            border: `1px solid ${station.theme.glow}`,
+            border: "none",
+            background: "transparent",
           }}
-        >
-          <iframe
-            key={station.id}
-            src={station.tableUrl}
-            title={`Стол заказов ${station.name}`}
-            style={{
-              width: "100%",
-              height: "100%",
-              border: "none",
-              colorScheme: "dark",
-            }}
-          />
-        </div>
+        />
       </div>
     </section>
   );
@@ -188,6 +327,7 @@ export function InfoView() {
           {station.description}
         </p>
       </div>
+
       <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "14px" }}>
         <div className="panel-head">
           <span className="panel-title">ВСЕ СТАНЦИИ СЕТИ</span>
