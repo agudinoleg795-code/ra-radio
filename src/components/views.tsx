@@ -84,19 +84,33 @@ export function EtherView() {
           </button>
         </div>
 
-        <iframe
-          key={station.id}
-          src={station.tableUrl}
-          title={`Стол заказов ${station.name}`}
+        <div
           style={{
+            position: "relative",
             width: "100%",
             flex: 1,
-            minHeight: "430px",
-            border: "none",
+            minHeight: "440px",
+            overflow: "hidden",
             borderRadius: "8px",
-            background: "#ffffff",
+            background: "#121018",
+            border: `1px solid ${station.theme.glow}`,
           }}
-        />
+        >
+          <iframe
+            key={station.id}
+            src={station.tableUrl}
+            title={`Стол заказов ${station.name}`}
+            style={{
+              width: "120%",
+              height: "120%",
+              border: "none",
+              transform: "scale(0.833)",
+              transformOrigin: "0 0",
+              filter: "invert(0.92) hue-rotate(180deg) contrast(1.05)",
+              background: "#eeeeee",
+            }}
+          />
+        </div>
       </div>
     </section>
   );
