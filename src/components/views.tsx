@@ -175,7 +175,7 @@ export function EtherView() {
 
 <div id=my_table_songs></div><br>
 <div id=my_table_cover style='display:none;'></div>
-<script src="${"https://code.jquery.com + "/jquery-3.7.1.min.js"}"></script>
+<script src="${"https://code.jquery.com" + "/jquery-3.7.1.min.js"}"></script>
 <script src="${"https://" + "myradio24.com" + "/player/player.js?v3.31"}" data-radio="${radioSlug}" data-vm="1" data-lang="ru"></script>
 
 </body>
