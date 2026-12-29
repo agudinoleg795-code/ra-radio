@@ -34,31 +34,35 @@ export function EtherView() {
   const { tab, station } = useRadio();
   const [darkHtml, setDarkHtml] = useState<string>("");
 
-  useEffect(() => {
+    useEffect(() => {
     if (tab !== "ether") return;
     let cancelled = false;
     setDarkHtml("");
 
     const darkCss = `
-      <base href="https://myradio24.com">
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
       <style>
-        html, body {
+        html, body, .container, .wrapper, .content, main, section, form {
+          background-color: #0d0b14 !important;
           background: #0d0b14 !important;
           color: #f2f2f5 !important;
-          font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+          font-family: sans-serif !important;
           margin: 0 !important;
           padding: 8px !important;
+          width: 100% !important;
           max-width: 100% !important;
           overflow-x: hidden !important;
           box-sizing: border-box !important;
         }
         * { max-width: 100% !important; box-sizing: border-box !important; }
-        table, tbody, tr, td { display: block !important; width: 100% !important; background: transparent !important; color: #f2f2f5 !important; border-color: rgba(255,255,255,0.12) !important; }
-        tr { padding: 8px 0 !important; border-bottom: 1px solid rgba(255,255,255,0.1) !important; }
-        td { padding: 2px 0 !important; }
-        h1, h2, h3, b, strong { color: #ffffff !important; }
-        a { color: ${station.theme.accent} !important; text-decoration: none !important; padding: 3px 5px !important; display: inline-block !important; }
+        table, tbody, thead, tr, td, th {
+          display: block !important;
+          width: 100% !important;
+          background: transparent !important;
+          color: #f2f2f5 !important;
+        }
+        tr { padding: 8px 0 !important; border-bottom: 1px solid rgba(255,255,255,0.12) !important; }
+        a { color: ${station.theme.accent} !important; text-decoration: none !important; padding: 4px 6px !important; display: inline-block !important; }
         input[type="text"], textarea, select {
           width: 100% !important;
           background: #181424 !important;
@@ -67,7 +71,6 @@ export function EtherView() {
           border-radius: 8px !important;
           padding: 10px !important;
           margin-bottom: 8px !important;
-          font-size: 14px !important;
         }
         input[type="submit"], button {
           width: 100% !important;
@@ -77,20 +80,18 @@ export function EtherView() {
           border-radius: 8px !important;
           padding: 11px !important;
           font-weight: 700 !important;
-          font-size: 14px !important;
-          cursor: pointer !important;
         }
-        div[style*="background"] { background: #161222 !important; color: #ffffff !important; border-color: ${station.theme.accent} !important; }
       </style>
     `;
 
     CapacitorHttp.get({ url: `${station.tableUrl}?_=${Date.now()}`, responseType: "text" })
       .then((res) => {
         if (cancelled) return;
-        const raw = typeof res.data === "string" ? res.data : "";
-        const injected = raw.includes("<head>")
-          ? raw.replace("<head>", `<head>${darkCss}`)
-          : `${darkCss}${raw}`;
+        let raw = typeof res.data === "string" ? res.data : "";
+        raw = raw.replace(/(href|src|action)="\//gi, '$1="https://myradio24.com');
+        const injected = raw.includes("</body>")
+          ? raw.replace("</body>", `${darkCss}</body>`)
+          : `${raw}${darkCss}`;
         setDarkHtml(injected);
       })
       .catch(() => {
