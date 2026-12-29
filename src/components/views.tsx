@@ -112,17 +112,28 @@ export function EtherView() {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const loadTracks = useCallback(
+    const loadTracks = useCallback(
     async (query = "", letter = "") => {
       setLoading(true);
       try {
-        const params = new URLSearchParams();
-        if (query) params.set("search", query);
-        if (letter) params.set("abc", letter);
-        const sep = station.tableUrl.includes("?") ? "&" : "?";
-        const url = `${station.tableUrl}${sep}${params.toString()}`;
+        const body = new URLSearchParams();
+        if (query) {
+          body.set("act", "table_search");
+          body.set("search", query);
+        } else if (letter) {
+          body.set("act", "table_abc");
+          body.set("abc", letter);
+        } else {
+          body.set("act", "table_random");
+        }
 
-        const res = await CapacitorHttp.get({ url, responseType: "text" });
+        const res = await CapacitorHttp.post({
+          url: station.tableUrl,
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          data: body.toString(),
+          responseType: "text",
+        });
+
         const html = typeof res.data === "string" ? res.data : "";
         const parsed = parseTableTracks(html);
         setTracks(parsed.tracks);
@@ -135,6 +146,7 @@ export function EtherView() {
     },
     [station.tableUrl]
   );
+
 
   useEffect(() => {
     if (tab !== "ether") return;
