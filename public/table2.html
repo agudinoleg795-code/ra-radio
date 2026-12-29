@@ -141,26 +141,16 @@
 <div id=my_table_cover style='display:none;'></div>
 
 <script>
-  (function () {
-    var params = new URLSearchParams(window.location.search);
-    var radio = params.get("radio") || "rockataka";
-    var accent = params.get("accent");
-    var glow = params.get("glow");
-    if (accent) document.documentElement.style.setProperty("--accent", accent);
-    if (glow) document.documentElement.style.setProperty("--glow", glow);
-
-    var jq = document.createElement("script");
-    jq.src = "https://code.jquery.com" + "/jquery-3.7.1.min.js";
-    jq.onload = function () {
-      var pl = document.createElement("script");
-      pl.src = "https://myradio24.com" + "/player/player.js?v3.31";
-      pl.setAttribute("data-radio", radio);
-      pl.setAttribute("data-vm", "1");
-      pl.setAttribute("data-lang", "ru");
-      document.body.appendChild(pl);
-    };
-    document.body.appendChild(jq);
-  })();
+  var params = new URLSearchParams(window.location.search);
+  var radio = params.get("radio") || "rockataka";
+  var accent = params.get("accent");
+  var glow = params.get("glow");
+  if (accent) document.documentElement.style.setProperty("--accent", accent);
+  if (glow) document.documentElement.style.setProperty("--glow", glow);
+    document.write('<scr' + 'ipt src="https://code.jquery.com' + '/jquery-3.7.1.min.js"></scr' + 'ipt>');
+  document.write('<scr' + 'ipt src="https://myradio24.com' + '/player/player.js?v3.31" data-radio="' + radio + '" data-vm="1" data-lang="ru"></scr' + 'ipt>');
+ 
 </script>
 </body>
 </html>
+
