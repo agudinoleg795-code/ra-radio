@@ -1,6 +1,6 @@
 import { Browser } from "@capacitor/browser";
 import { CapacitorHttp } from "@capacitor/core";
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useRadio } from "../store";
 import { isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
@@ -26,46 +26,44 @@ interface OrderItem {
 
 interface BaseTrack {
   id: string;
+  duration: string;
+  artist: string;
   title: string;
 }
 
-const UA_HEADER =
-  "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+const DESKTOP_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 function parseTracksFromHtml(html: string): BaseTrack[] {
   const result: BaseTrack[] = [];
   const seen = new Set<string>();
   try {
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const candidates = doc.querySelectorAll(
-      "[onclick], a[href*='order'], a[href*='zakaz'], tr[data-id], div[data-id]"
-    );
+    const rows = doc.querySelectorAll("tr");
 
-    candidates.forEach((el) => {
-      const onclick = el.getAttribute("onclick") || "";
-      const href = el.getAttribute("href") || "";
-      const dataId = el.getAttribute("data-id") || "";
+    rows.forEach((tr, idx) => {
+      const cells = Array.from(tr.querySelectorAll("td")).map((td) =>
+        (td.textContent || "").replace(/\s+/g, " ").trim()
+      );
+      if (cells.length >= 3 && /^\d{1,2}:\d{2}$/.test(cells[0])) {
+        const duration = cells[0];
+        const artist = cells[1];
+        const title = cells[2];
+        const onclick = tr.getAttribute("onclick") || tr.innerHTML || "";
+        const idMatch = onclick.match(/(?:order|zakaz|song|id)[^0-9]{0,10}(\d{2,})/i);
+        const id = idMatch ? idMatch[1] : `row_${idx}_${artist}_${title}`;
+        const key = `${artist.toLowerCase()}__${title.toLowerCase()}`;
 
-      let id = dataId;
-      if (!id) {
-        const m =
-          onclick.match(/(?:order|zakaz|song|select|track)[^(]*\(\s*['"]?(\d+)['"]?/i) ||
-          href.match(/(?:id|songid|order)=(\d+)/i);
-        if (m) id = m[1];
-      }
-
-      const rawText = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (id && rawText.length >= 3 && rawText.length <= 140 && !seen.has(id)) {
-        if (!/^(заказать|поиск|все|вперед|назад|\d+)$/i.test(rawText)) {
-          seen.add(id);
-          result.push({ id, title: rawText });
+        if (artist && title && !seen.has(key)) {
+          seen.add(key);
+          result.push({ id, duration, artist, title });
         }
       }
     });
   } catch {
     /* ignore */
   }
-  return result.slice(0, 40);
+  return result.slice(0, 50);
 }
 
 async function openExternalLink(rawUrl: string) {
@@ -80,8 +78,10 @@ async function openExternalLink(rawUrl: string) {
     }
   }
 }
+
 export function EtherView() {
   const { tab, station } = useRadio();
+  const topRef = useRef<HTMLDivElement | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [baseTracks, setBaseTracks] = useState<BaseTrack[]>([]);
@@ -115,7 +115,7 @@ export function EtherView() {
         const res = await CapacitorHttp.get({
           url,
           responseType: "text",
-          headers: { "User-Agent": UA_HEADER },
+          headers: { "User-Agent": DESKTOP_UA },
         });
 
         const html = typeof res.data === "string" ? res.data : "";
@@ -149,15 +149,10 @@ export function EtherView() {
 
   const handleSelectBaseTrack = (item: BaseTrack) => {
     setSelectedTrackId(item.id);
-    const sepIndex = item.title.indexOf(" - ");
-    if (sepIndex !== -1) {
-      setArtist(item.title.slice(0, sepIndex).trim());
-      setTrackTitle(item.title.slice(sepIndex + 3).trim());
-    } else {
-      setArtist(station.name);
-      setTrackTitle(item.title);
-    }
+    setArtist(item.artist);
+    setTrackTitle(item.title);
     setFeedback(null);
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleSearchSubmit = (e: FormEvent) => {
@@ -169,7 +164,7 @@ export function EtherView() {
     if (!artist.trim() || !trackTitle.trim() || !fromName.trim()) {
       setFeedback({
         type: "err",
-        text: "Выберите трек из базы или заполните поля: Артист, Название трека и От кого.",
+        text: "Выберите трек из списка ниже или заполните: Артист, Название трека и От кого.",
       });
       return;
     }
@@ -186,7 +181,7 @@ export function EtherView() {
         comment: comment.trim(),
       };
 
-      if (selectedTrackId) {
+      if (selectedTrackId && !selectedTrackId.startsWith("row_")) {
         paramsObj.id = selectedTrackId;
         paramsObj.songid = selectedTrackId;
       }
@@ -199,7 +194,7 @@ export function EtherView() {
           url: tableEndpoint,
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "User-Agent": UA_HEADER,
+            "User-Agent": DESKTOP_UA,
           },
           data: payload.toString(),
         });
@@ -236,7 +231,6 @@ export function EtherView() {
         setSelectedTrackId("");
         setForName("");
         setComment("");
-        void fetchTableData(searchQuery);
       }
     } catch {
       setFeedback({ type: "err", text: "Не удалось отправить заказ. Проверьте соединение." });
@@ -274,6 +268,7 @@ export function EtherView() {
       style={{ overflowY: "auto", paddingBottom: "90px" }}
     >
       <div
+        ref={topRef}
         className="panel"
         style={{
           borderColor: station.theme.glow,
@@ -323,101 +318,6 @@ export function EtherView() {
           >
             В очереди: <b style={{ color: "#ffffff" }}>{totalQueue}</b>
           </span>
-        </div>
-
-        <div
-          style={{
-            background: "rgba(255,255,255,0.03)",
-            border: `1px solid ${station.theme.glow}`,
-            borderRadius: "10px",
-            padding: "12px",
-            marginBottom: "16px",
-          }}
-        >
-          <div style={{ color: "#ffffff", fontSize: "12px", fontWeight: 800, marginBottom: "8px" }}>
-            ВЫБЕРИТЕ ТРЕК ИЗ БАЗЫ РАДИО
-          </div>
-
-          <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Поиск артиста или песни..."
-              style={{ ...inputStyle, marginBottom: 0, flex: 1, padding: "9px 11px", fontSize: "13px" }}
-            />
-            <button
-              type="submit"
-              style={{
-                background: station.theme.accent,
-                border: "none",
-                borderRadius: "8px",
-                color: "#ffffff",
-                fontWeight: 800,
-                fontSize: "12px",
-                padding: "0 14px",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
-            >
-              НАЙТИ
-            </button>
-          </form>
-
-          {loadingTracks ? (
-            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", padding: "6px 0" }}>
-              Загрузка треков из базы...
-            </div>
-          ) : baseTracks.length > 0 ? (
-            <div
-              style={{
-                maxHeight: "165px",
-                overflowY: "auto",
-                display: "grid",
-                gap: "6px",
-                paddingRight: "2px",
-              }}
-            >
-              {baseTracks.map((tr) => {
-                const isSelected = selectedTrackId === tr.id;
-                return (
-                  <button
-                    key={tr.id}
-                    type="button"
-                    onClick={() => handleSelectBaseTrack(tr)}
-                    style={{
-                      textAlign: "left",
-                      background: isSelected ? station.theme.badgeBg : "rgba(10, 8, 18, 0.65)",
-                      border: isSelected
-                        ? `1px solid ${station.theme.accent}`
-                        : "1px solid rgba(255,255,255,0.08)",
-                      borderRadius: "7px",
-                      padding: "8px 10px",
-                      color: "#ffffff",
-                      fontSize: "12px",
-                      fontWeight: isSelected ? 700 : 500,
-                      cursor: "pointer",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {tr.title}
-                    </span>
-                    <span style={{ color: station.theme.accent, fontSize: "11px", fontWeight: 800, flexShrink: 0 }}>
-                      {isSelected ? "ВЫБРАНО" : "ВЫБРАТЬ"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)" }}>
-              Введите название в поиск или заполните поля ниже вручную.
-            </div>
-          )}
         </div>
 
         <form onSubmit={handleOrderSubmit} style={{ marginBottom: "14px" }}>
@@ -523,7 +423,7 @@ export function EtherView() {
           </div>
         )}
 
-        <div>
+        <div style={{ marginBottom: "16px" }}>
           <div style={{ color: "#ffffff", fontSize: "13px", fontWeight: 800, marginBottom: "4px" }}>
             Ваши заказы
           </div>
@@ -558,214 +458,98 @@ export function EtherView() {
             </div>
           )}
         </div>
-      </div>
-    </section>
-  );
-}
-export function InfoView() {
-  const { tab, station, stationId, setStation, status, quality } = useRadio();
-  const onAir = isOnAir(status);
-  const currentLogo = STATION_LOGOS[station.id];
 
-  return (
-    <section className={cn("view", tab === "info" && "active")}>
-      <div className="view-head">
-        <div>
-          <div className="eyebrow" style={{ color: station.theme.accent }}>
-            ИНФОРМАЦИЯ
-          </div>
-          <h1 className="view-title">О РАДИО</h1>
-        </div>
-        <span
-          className={cn("live-chip", !onAir && "offline")}
-          style={{ borderColor: onAir ? station.theme.accent : undefined }}
-        >
-          <span
-            className={cn("live-dot", !onAir && "off")}
-            style={{ background: onAir ? station.theme.accent : undefined }}
-          />
-          {onAir ? "LIVE" : "OFFLINE"}
-        </span>
-      </div>
-
-      <div
-        className="poster"
-        style={{
-          background: station.theme.bgTint,
-          borderColor: station.theme.glow,
-          padding: "16px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-          marginBottom: "14px",
-        }}
-      >
+        {/* Поиск и список треков из базы снизу (для заказа нажмите на трек) */}
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            position: "relative",
-            zIndex: 2,
+            paddingTop: "14px",
+            borderTop: `1px solid ${station.theme.glow}`,
           }}
         >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <span className="stamp" style={{ display: "inline-block", marginBottom: "8px" }}>
-              FM · 24/7
-            </span>
-            <div className="poster-kicker" style={{ color: station.theme.accent }}>
-              {station.tagline}
-            </div>
-            <div className="poster-title" style={{ marginTop: "2px" }}>
-              {station.name}
-            </div>
-            <div className="poster-sub">{station.genre}</div>
-          </div>
-
-          <div
-            style={{
-              width: "76px",
-              height: "76px",
-              borderRadius: "12px",
-              overflow: "hidden",
-              border: `2px solid ${station.theme.accent}`,
-              boxShadow: `0 0 18px ${station.theme.glow}`,
-              flexShrink: 0,
-              background: "#111116",
-            }}
-          >
-            <img
-              src={currentLogo}
-              alt={station.name}
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Поиск трека в базе..."
+              style={{ ...inputStyle, marginBottom: 0, flex: 1, padding: "9px 11px", fontSize: "13px" }}
             />
+            <button
+              type="submit"
+              style={{
+                background: station.theme.accent,
+                border: "none",
+                borderRadius: "8px",
+                color: "#ffffff",
+                fontWeight: 800,
+                fontSize: "12px",
+                padding: "0 14px",
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
+            >
+              НАЙТИ
+            </button>
+          </form>
+
+          <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.6)", marginBottom: "8px" }}>
+            Для заказа нажмите на трек из базы:
           </div>
-        </div>
 
-        <p
-          style={{
-            position: "relative",
-            zIndex: 2,
-            margin: 0,
-            paddingTop: "10px",
-            borderTop: "1px solid rgba(255,255,255,0.1)",
-            fontSize: "13px",
-            lineHeight: 1.5,
-            color: "rgba(255,255,255,0.88)",
-          }}
-        >
-          {station.description}
-        </p>
-      </div>
-
-      <div className="panel" style={{ borderColor: station.theme.glow, marginBottom: "14px" }}>
-        <div className="panel-head">
-          <span className="panel-title">ВСЕ СТАНЦИИ СЕТИ</span>
-          <span className="panel-note">4 КАНАЛА</span>
-        </div>
-        <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
-          {STATION_LIST.map((st) => {
-            const active = st.id === stationId;
-            return (
-              <div
-                key={st.id}
-                onClick={() => setStation(st.id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                  overflow: "hidden",
-                  padding: "10px",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  background: active ? st.theme.badgeBg : "rgba(255,255,255,0.03)",
-                  border: active
-                    ? `1px solid ${st.theme.accent}`
-                    : "1px solid rgba(255,255,255,0.06)",
-                }}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      fontSize: "13px",
-                      color: "#ffffff",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {st.name} {active ? "•" : ""}
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+          {loadingTracks ? (
+            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", padding: "6px 0" }}>
+              Загрузка треков...
+            </div>
+          ) : baseTracks.length > 0 ? (
+            <div
+              style={{
+                maxHeight: "220px",
+                overflowY: "auto",
+                display: "grid",
+                gap: "6px",
+              }}
+            >
+              {baseTracks.map((tr) => {
+                const isSelected = selectedTrackId === tr.id;
+                return (
                   <button
+                    key={tr.id}
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void openExternalLink(st.siteUrl);
-                    }}
+                    onClick={() => handleSelectBaseTrack(tr)}
                     style={{
-                      padding: "8px 11px",
-                      borderRadius: "6px",
-                      background: "rgba(255,255,255,0.08)",
-                      border: `1px solid ${st.theme.accent}`,
+                      textAlign: "left",
+                      background: isSelected ? station.theme.badgeBg : "rgba(10, 8, 18, 0.65)",
+                      border: isSelected
+                        ? `1px solid ${station.theme.accent}`
+                        : "1px solid rgba(255,255,255,0.08)",
+                      borderRadius: "7px",
+                      padding: "8px 10px",
                       color: "#ffffff",
-                      fontWeight: 800,
-                      fontSize: "11px",
+                      fontSize: "12px",
                       cursor: "pointer",
-                      whiteSpace: "nowrap",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "8px",
                     }}
                   >
-                    САЙТ
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <b>{tr.artist}</b> — {tr.title}
+                    </span>
+                    <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px", flexShrink: 0 }}>
+                      {tr.duration}
+                    </span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void openExternalLink(st.vkUrl);
-                    }}
-                    style={{
-                      padding: "8px 11px",
-                      borderRadius: "6px",
-                      background: st.theme.accent,
-                      border: "none",
-                      color: "#ffffff",
-                      fontWeight: 800,
-                      fontSize: "11px",
-                      cursor: "pointer",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    ВК ГРУППА
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.5)" }}>
+              Ничего не найдено в базе.
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="spec" style={{ borderColor: station.theme.glow }}>
-        <div className="spec-row">
-          <span className="spec-label">ТЕКУЩИЙ ПОТОК</span>
-          <span className="spec-value">{quality} KBPS · STEREO</span>
-        </div>
-        <div className="spec-row">
-          <span className="spec-label">ЭФИР</span>
-          <span className="spec-value">{(status?.djname || "AUTO-DJ").toUpperCase()}</span>
-        </div>
-        <div className="spec-row">
-          <span className="spec-label">РЕЖИМ</span>
-          <span className="spec-value">24/7 · БЕЗ РЕКЛАМЫ</span>
-        </div>
-      </div>
-
-      <div className="footer-note">РАДИОСЕТЬ RA · РОК АТАКА · SINTEZI · IRIDIUM · NEVERMIND</div>
     </section>
   );
 }
