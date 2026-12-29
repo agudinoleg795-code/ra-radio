@@ -1,4 +1,6 @@
 import { Browser } from "@capacitor/browser";
+import { CapacitorHttp } from "@capacitor/core";
+import { useEffect, useState } from "react";
 import { useRadio } from "../store";
 import { isOnAir, STATION_LIST } from "../lib/radio";
 import { cn } from "../utils/cn";
@@ -30,6 +32,75 @@ async function openExternalLink(rawUrl: string) {
 
 export function EtherView() {
   const { tab, station } = useRadio();
+  const [darkHtml, setDarkHtml] = useState<string>("");
+
+  useEffect(() => {
+    if (tab !== "ether") return;
+    let cancelled = false;
+    setDarkHtml("");
+
+    const darkCss = `
+      <base href="https://myradio24.com">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+      <style>
+        html, body {
+          background: #0d0b14 !important;
+          color: #f2f2f5 !important;
+          font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+          margin: 0 !important;
+          padding: 8px !important;
+          max-width: 100% !important;
+          overflow-x: hidden !important;
+          box-sizing: border-box !important;
+        }
+        * { max-width: 100% !important; box-sizing: border-box !important; }
+        table, tbody, tr, td { display: block !important; width: 100% !important; background: transparent !important; color: #f2f2f5 !important; border-color: rgba(255,255,255,0.12) !important; }
+        tr { padding: 8px 0 !important; border-bottom: 1px solid rgba(255,255,255,0.1) !important; }
+        td { padding: 2px 0 !important; }
+        h1, h2, h3, b, strong { color: #ffffff !important; }
+        a { color: ${station.theme.accent} !important; text-decoration: none !important; padding: 3px 5px !important; display: inline-block !important; }
+        input[type="text"], textarea, select {
+          width: 100% !important;
+          background: #181424 !important;
+          color: #ffffff !important;
+          border: 1px solid ${station.theme.accent} !important;
+          border-radius: 8px !important;
+          padding: 10px !important;
+          margin-bottom: 8px !important;
+          font-size: 14px !important;
+        }
+        input[type="submit"], button {
+          width: 100% !important;
+          background: ${station.theme.accent} !important;
+          color: #ffffff !important;
+          border: none !important;
+          border-radius: 8px !important;
+          padding: 11px !important;
+          font-weight: 700 !important;
+          font-size: 14px !important;
+          cursor: pointer !important;
+        }
+        div[style*="background"] { background: #161222 !important; color: #ffffff !important; border-color: ${station.theme.accent} !important; }
+      </style>
+    `;
+
+    CapacitorHttp.get({ url: `${station.tableUrl}?_=${Date.now()}`, responseType: "text" })
+      .then((res) => {
+        if (cancelled) return;
+        const raw = typeof res.data === "string" ? res.data : "";
+        const injected = raw.includes("<head>")
+          ? raw.replace("<head>", `<head>${darkCss}`)
+          : `${darkCss}${raw}`;
+        setDarkHtml(injected);
+      })
+      .catch(() => {
+        if (!cancelled) setDarkHtml("FALLBACK");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, station.id, station.tableUrl, station.theme.accent]);
 
   return (
     <section
@@ -55,9 +126,6 @@ export function EtherView() {
       >
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
             marginBottom: "8px",
             paddingBottom: "8px",
             borderBottom: `1px solid ${station.theme.glow}`,
@@ -66,55 +134,45 @@ export function EtherView() {
           <span style={{ color: station.theme.accent, fontSize: "15px", fontWeight: 800 }}>
             СТОЛ ЗАКАЗОВ · {station.name}
           </span>
-          <button
-            type="button"
-            onClick={() => void openExternalLink(station.tableUrl)}
-            style={{
-              background: station.theme.badgeBg,
-              border: `1px solid ${station.theme.accent}`,
-              borderRadius: "6px",
-              color: "#ffffff",
-              fontSize: "11px",
-              fontWeight: 700,
-              padding: "4px 8px",
-              cursor: "pointer",
-            }}
-          >
-            В БРАУЗЕРЕ
-          </button>
         </div>
 
         <div
           style={{
-            position: "relative",
             width: "100%",
             flex: 1,
             minHeight: "440px",
             overflow: "hidden",
             borderRadius: "8px",
-            background: "#121018",
+            background: "#0d0b14",
             border: `1px solid ${station.theme.glow}`,
+            display: "flex",
           }}
         >
-          <iframe
-            key={station.id}
-            src={station.tableUrl}
-            title={`Стол заказов ${station.name}`}
-            style={{
-              width: "120%",
-              height: "120%",
-              border: "none",
-              transform: "scale(0.833)",
-              transformOrigin: "0 0",
-              filter: "invert(0.92) hue-rotate(180deg) contrast(1.05)",
-              background: "#eeeeee",
-            }}
-          />
+          {!darkHtml ? (
+            <div style={{ padding: "16px", color: "rgba(255,255,255,0.7)", fontSize: "13px" }}>
+              Загрузка стола заказов...
+            </div>
+          ) : darkHtml === "FALLBACK" ? (
+            <iframe
+              key={station.id}
+              src={station.tableUrl}
+              title={`Стол заказов ${station.name}`}
+              style={{ width: "100%", flex: 1, border: "none", background: "#0d0b14" }}
+            />
+          ) : (
+            <iframe
+              key={`${station.id}_dark`}
+              srcDoc={darkHtml}
+              title={`Стол заказов ${station.name}`}
+              style={{ width: "100%", flex: 1, border: "none", background: "#0d0b14" }}
+            />
+          )}
         </div>
       </div>
     </section>
   );
 }
+
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
   const onAir = isOnAir(status);
