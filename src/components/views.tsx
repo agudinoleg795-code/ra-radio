@@ -42,7 +42,43 @@ interface OrderTrack {
 
 export function EtherView() {
   const { tab, station } = useRadio();
-    return (
+      useEffect(() => {
+    const handleMessage = async (ev: MessageEvent) => {
+      if (!ev.data || ev.data.type !== "MR24_REQ") return;
+      const { id, method, url, body } = ev.data;
+      try {
+        const res = await CapacitorHttp.request({
+          method: method || "GET",
+          url,
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "X-Requested-With": "XMLHttpRequest",
+            "Origin": "https://rock-ataka.ru",
+            "Referer": "https://rock-ataka.ru",
+          },
+          data: method === "POST" ? body : undefined,
+        });
+
+        const text = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+        (ev.source as Window)?.postMessage(
+          { type: "MR24_RES", id, status: res.status || 200, text },
+          "*"
+        );
+      } catch {
+        (ev.source as Window)?.postMessage(
+          { type: "MR24_RES", id, status: 500, text: "" },
+          "*"
+        );
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  const src = `./table2.html?radio=${encodeURIComponent(station.id)}&accent=${encodeURIComponent(station.theme.accent)}&glow=${encodeURIComponent(station.theme.glow)}`;
+
+  return (
     <section
       className={cn("view", tab === "ether" && "active")}
       style={{
@@ -84,28 +120,25 @@ export function EtherView() {
             height: "700px",
             borderRadius: "10px",
             overflow: "hidden",
-            backgroundColor: "#141418",
+            backgroundColor: "transparent",
           }}
         >
-              <iframe
+          <iframe
             key={station.id}
-            src={"https://myradio24.com" + "/ru/table/" + encodeURIComponent(station.id)}
+            src={src}
             title="Стол заказов"
             style={{
-              width: "125%",
-              height: "875px",
+              width: "100%",
+              height: "100%",
               border: "none",
               display: "block",
-              transform: "scale(0.8)",
-              transformOrigin: "0 0",
-              filter: "brightness(0.88) contrast(1.06)",
             }}
           />
-          
         </div>
       </div>
     </section>
   );
+
 
   const [tracks, setTracks] = useState<OrderTrack[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
