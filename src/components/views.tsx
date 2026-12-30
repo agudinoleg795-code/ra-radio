@@ -92,10 +92,13 @@ export function EtherView() {
     setLoading(true);
     setStatusMsg(null);
     try {
-      const reqParams: Record<string, string> = { act: "table_files" };
+        const reqParams: Record<string, string> = { act: "table_files" };
       if (query.trim()) {
         reqParams.search = query.trim();
+      } else {
+        reqParams.rand = "1";
       }
+      
 
       const [filesData, ordersData] = await Promise.all([
         postTableApi(reqParams),
@@ -111,7 +114,8 @@ export function EtherView() {
 
       const rawList = Array.isArray(filesData)
         ? filesData
-        : filesData?.files || filesData?.songs || filesData?.list || [];
+        : filesData?.files || filesData?.songs || filesData?.list || filesData?.data || filesData?.table_files || [];
+      
 
       const mapped: OrderTrack[] = [];
       if (Array.isArray(rawList)) {
