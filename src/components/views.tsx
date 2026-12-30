@@ -60,7 +60,8 @@ export function EtherView() {
   const tableEndpoint = host + "/ru/" + "api/";
 
   const postTableApi = async (params: Record<string, string>) => {
-    const body = new URLSearchParams({ port: station.id, ...params }).toString();
+  const body = new URLSearchParams({ port: station.id, v: "5.19", ...params }).toString();
+    
         const res = await CapacitorHttp.post({
         
       url: tableEndpoint,
@@ -118,10 +119,24 @@ export function EtherView() {
         setQueueCount(Array.isArray(list) ? list.length : Number(ordersData.turn || 0));
       }
 
-      const rawList = Array.isArray(filesData)
+            const candidate = Array.isArray(filesData)
         ? filesData
-        : filesData?.files || filesData?.songs || filesData?.list || filesData?.data || filesData?.table_files || [];
-      
+        : filesData?.files ||
+          filesData?.songs ||
+          filesData?.list ||
+          filesData?.data ||
+          filesData?.table_files ||
+          filesData?.result ||
+          filesData;
+
+      const rawList = Array.isArray(candidate)
+        ? candidate
+        : candidate && typeof candidate === "object"
+        ? Object.entries(candidate)
+            .filter(([, v]) => v && typeof v === "object")
+            .map(([k, v]) => ({ id: k, ...(v as Record<string, unknown>) }))
+        : [];
+
 
       const mapped: OrderTrack[] = [];
       if (Array.isArray(rawList)) {
