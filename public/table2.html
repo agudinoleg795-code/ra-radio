@@ -144,36 +144,25 @@
         msgEl.className = "msg " + (isOk ? "ok" : "err");
       }
 
-      function renderSongs(html, isSearch) {
-        var doc = new DOMParser().parseFromString(html, "text/html");
-        var turn = doc.querySelector(".my_table_turn");
-        if (turn) turnEl.textContent = turn.textContent.trim();
-
-        var rows = doc.querySelectorAll(".my_table_song, tr[onclick]");
+            function renderSongs(songs, isSearch) {
         listEl.innerHTML = "";
         var count = 0;
 
-        rows.forEach(function (row, idx) {
-          var artistEl = row.querySelector(".my_table_song_artist, b");
-          var titleEl = row.querySelector(".my_table_song_title");
-          var imgEl = row.querySelector("img");
-          var lenEl = row.querySelector(".my_table_song_length");
+        if (!Array.isArray(songs)) songs = [];
 
-          var artist = artistEl ? artistEl.textContent.trim() : "";
-          var title = titleEl ? titleEl.textContent.trim() : "";
+        songs.forEach(function (item) {
+          var id = item.id || item.fileid || "";
+          var artist = item.artist || "";
+          var title = item.songtitle || item.title || item.song || "";
 
-          if (!title && row.textContent.indexOf(" - ") !== -1) {
-            var parts = row.textContent.trim().split(" - ");
+          if (!title && artist.indexOf(" - ") !== -1) {
+            var parts = artist.split(" - ");
             artist = parts[0].trim();
             title = parts.slice(1).join(" - ").trim();
           }
           if (!artist && !title) return;
 
-          var onclick = row.getAttribute("onclick") || "";
-          var m = onclick.match(/(\d+)/);
-          var id = row.getAttribute("data-id") || (m ? m[1] : String(idx + 1));
-
-          var cover = imgEl ? imgEl.getAttribute("src") || "" : "";
+          var cover = item.img || item.cover || "";
           if (cover && cover.indexOf("http") !== 0) {
             cover = host + "/" + cover.replace(/^\/+/, "");
           }
@@ -209,10 +198,11 @@
           card.appendChild(covBox);
           card.appendChild(info);
 
-          if (lenEl && lenEl.textContent.trim()) {
+          var len = item.length || item.duration || "";
+          if (len) {
             var timeDiv = document.createElement("div");
             timeDiv.className = "song-time";
-            timeDiv.textContent = lenEl.textContent.trim();
+            timeDiv.textContent = len;
             card.appendChild(timeDiv);
           }
 
@@ -240,18 +230,29 @@
 
       function loadTracks(query) {
         headerEl.textContent = "Загрузка треков...";
-        var url = query
-          ? tableUrl + "?search=" + encodeURIComponent(query)
-          : tableUrl + "?_=" + Date.now();
+        var body = new URLSearchParams();
+        body.append("act", "table_search");
+        body.append("search", query || "");
 
-        fetch(url)
-          .then(function (r) { return r.text(); })
-          .then(function (html) { renderSongs(html, Boolean(query)); })
+        fetch(tableUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          body: body.toString()
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.turn !== undefined) {
+              turnEl.textContent = data.turn;
+            }
+            var list = data.songs || data.list || data.tracks || (Array.isArray(data) ? data : []);
+            renderSongs(list, Boolean(query));
+          })
           .catch(function () {
             headerEl.textContent = "Ошибка загрузки";
-            showMsg("Не удалось загрузить треки с сервера.", false);
+            showMsg("Сервер не вернул список треков.", false);
           });
       }
+
 
       document.getElementById("searchForm").onsubmit = function (e) {
         e.preventDefault();
