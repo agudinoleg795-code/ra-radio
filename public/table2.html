@@ -120,7 +120,7 @@
     Загрузка треков...
   </div>
   <div id="songsList"></div>
-  <script>
+    <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
       var radio = params.get("radio") || "rockataka";
@@ -131,8 +131,6 @@
       if (glow) document.documentElement.style.setProperty("--glow", glow);
 
       var host = "https://myradio24.com";
-      var tableUrl = host + "/ru/table/" + encodeURIComponent(radio);
-
       var listEl = document.getElementById("songsList");
       var headerEl = document.getElementById("listHeader");
       var turnEl = document.getElementById("turnCount");
@@ -144,25 +142,36 @@
         msgEl.className = "msg " + (isOk ? "ok" : "err");
       }
 
-            function renderSongs(songs, isSearch) {
+      function renderSongs(html, isSearch) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var turn = doc.querySelector(".my_table_turn");
+        if (turn) turnEl.textContent = turn.textContent.trim();
+
+        var rows = doc.querySelectorAll(".my_table_song, tr[onclick]");
         listEl.innerHTML = "";
         var count = 0;
 
-        if (!Array.isArray(songs)) songs = [];
+        rows.forEach(function (row, idx) {
+          var artistEl = row.querySelector(".my_table_song_artist, b");
+          var titleEl = row.querySelector(".my_table_song_title");
+          var imgEl = row.querySelector("img");
+          var lenEl = row.querySelector(".my_table_song_length");
 
-        songs.forEach(function (item) {
-          var id = item.id || item.fileid || "";
-          var artist = item.artist || "";
-          var title = item.songtitle || item.title || item.song || "";
+          var artist = artistEl ? artistEl.textContent.trim() : "";
+          var title = titleEl ? titleEl.textContent.trim() : "";
 
-          if (!title && artist.indexOf(" - ") !== -1) {
-            var parts = artist.split(" - ");
+          if (!title && row.textContent.indexOf(" - ") !== -1) {
+            var parts = row.textContent.trim().split(" - ");
             artist = parts[0].trim();
             title = parts.slice(1).join(" - ").trim();
           }
           if (!artist && !title) return;
 
-          var cover = item.img || item.cover || "";
+          var onclick = row.getAttribute("onclick") || "";
+          var m = onclick.match(/(\d+)/);
+          var id = row.getAttribute("data-id") || (m ? m[1] : String(idx + 1));
+
+          var cover = imgEl ? imgEl.getAttribute("src") || "" : "";
           if (cover && cover.indexOf("http") !== 0) {
             cover = host + "/" + cover.replace(/^\/+/, "");
           }
@@ -198,11 +207,10 @@
           card.appendChild(covBox);
           card.appendChild(info);
 
-          var len = item.length || item.duration || "";
-          if (len) {
+          if (lenEl && lenEl.textContent.trim()) {
             var timeDiv = document.createElement("div");
             timeDiv.className = "song-time";
-            timeDiv.textContent = len;
+            timeDiv.textContent = lenEl.textContent.trim();
             card.appendChild(timeDiv);
           }
 
@@ -228,35 +236,26 @@
         }
       }
 
-      function loadTracks(query) {
-        headerEl.textContent = "Загрузка треков...";
-        var body = new URLSearchParams();
-        body.append("act", "table_search");
-        body.append("search", query || "");
-
-        fetch(tableUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-          body: body.toString()
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (data) {
-            if (data && data.turn !== undefined) {
-              turnEl.textContent = data.turn;
-            }
-            var list = data.songs || data.list || data.tracks || (Array.isArray(data) ? data : []);
-            renderSongs(list, Boolean(query));
-          })
-          .catch(function () {
-            headerEl.textContent = "Ошибка загрузки";
-            showMsg("Сервер не вернул список треков.", false);
-          });
-      }
-
+      window.addEventListener("message", function (e) {
+        if (e.data && e.data.type === "TABLE_HTML") {
+          renderSongs(e.data.html, Boolean(e.data.isSearch));
+        } else if (e.data && e.data.type === "TABLE_ERR") {
+          headerEl.textContent = "Ошибка загрузки";
+          showMsg("Не удалось получить список треков с сервера.", false);
+        } else if (e.data && e.data.type === "ORDER_OK") {
+          orderForm.style.display = "none";
+          document.getElementById("fComment").value = "";
+          showMsg("Заказ отправлен в эфир!", true);
+        }
+      });
 
       document.getElementById("searchForm").onsubmit = function (e) {
         e.preventDefault();
-        loadTracks(document.getElementById("searchInput").value.trim());
+        headerEl.textContent = "Поиск треков...";
+        window.parent.postMessage(
+          { type: "REQ_TABLE", query: document.getElementById("searchInput").value.trim() },
+          "*"
+        );
       };
 
       document.getElementById("cancelBtn").onclick = function () {
@@ -265,10 +264,6 @@
 
       orderForm.onsubmit = function (e) {
         e.preventDefault();
-        var btn = document.getElementById("submitBtn");
-        btn.disabled = true;
-        btn.textContent = "Отправка...";
-
         var body = new URLSearchParams();
         body.append("act", "table_order");
         body.append("fileid", document.getElementById("fId").value);
@@ -278,27 +273,10 @@
         body.append("for", document.getElementById("fFor").value);
         body.append("comment", document.getElementById("fComment").value);
 
-        fetch(tableUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-          body: body.toString()
-        })
-          .then(function () {
-            orderForm.style.display = "none";
-            document.getElementById("fComment").value = "";
-            showMsg("Заказ отправлен в эфир!", true);
-            loadTracks(document.getElementById("searchInput").value.trim());
-          })
-          .catch(function () {
-            showMsg("Ошибка при отправке заказа.", false);
-          })
-          .finally(function () {
-            btn.disabled = false;
-            btn.textContent = "Заказать музыку на радио";
-          });
+        window.parent.postMessage({ type: "SEND_ORDER", body: body.toString() }, "*");
       };
 
-      loadTracks("");
+      window.parent.postMessage({ type: "REQ_TABLE", query: "" }, "*");
     })();
   </script>
 </body>
