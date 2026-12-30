@@ -56,12 +56,13 @@ export function EtherView() {
   const [debugText, setDebugText] = useState("");
   
 
-  const host = "https://myradio24.com";
-  const tableEndpoint = host + "/ru/table/" + encodeURIComponent(station.id);
+    const host = "https://myradio24.com";
+  const tableEndpoint = host + "/ru/" + "api/";
 
   const postTableApi = async (params: Record<string, string>) => {
-    const body = new URLSearchParams(params).toString();
-    const res = await CapacitorHttp.post({
+    const body = new URLSearchParams({ port: station.id, ...params }).toString();
+        const res = await CapacitorHttp.post({
+        
       url: tableEndpoint,
       headers: {
         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -153,23 +154,7 @@ export function EtherView() {
 
       setTracks(mapped);
       setIsSearchMode(Boolean(query.trim()));
-            if (mapped.length === 0) {
-        try {
-          const jsRes = await CapacitorHttp.get({
-            url: host + "/player/" + "player.js?v5.19",
-          });
-          const jsText = String(jsRes.data || "");
-          const pos = jsText.indexOf("$.my_api=function");
-          setDebugText(
-            pos !== -1
-              ? jsText.slice(Math.max(0, pos - 200), pos + 450)
-              : jsText.slice(0, 500)
-          );
-          
-        } catch (err) {
-          setDebugText("ERR: " + String(err));
-        }
-      }
+            
 
     } catch {
       setStatusMsg({ text: "Не удалось загрузить каталог треков.", ok: false });
