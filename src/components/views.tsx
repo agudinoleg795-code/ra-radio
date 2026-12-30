@@ -64,6 +64,9 @@ export function EtherView() {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
         "X-Requested-With": "XMLHttpRequest",
+                "Origin": host,
+        "Referer": tableEndpoint,
+        
       },
       data: body,
     });
@@ -96,7 +99,7 @@ export function EtherView() {
       if (query.trim()) {
         reqParams.search = query.trim();
       } else {
-        reqParams.rand = "1";
+        reqParams.rand = "15";
       }
       
 
