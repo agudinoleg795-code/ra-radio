@@ -159,12 +159,13 @@ export function EtherView() {
             url: host + "/player/" + "player.js?v5.19",
           });
           const jsText = String(jsRes.data || "");
-          const pos = jsText.indexOf("table_files");
+          const pos = jsText.indexOf("$.table_search");
           setDebugText(
             pos !== -1
-              ? jsText.slice(Math.max(0, pos - 120), pos + 250)
-              : "RAW: " + JSON.stringify(filesData).slice(0, 300)
+              ? jsText.slice(Math.max(0, pos - 200), pos + 450)
+              : jsText.slice(0, 500)
           );
+          
         } catch (err) {
           setDebugText("ERR: " + String(err));
         }
