@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { CapacitorHttp } from "@capacitor/core";
+
 import { Browser } from "@capacitor/browser";
 import { useRadio } from "../store";
 import { isOnAir, STATION_LIST } from "../lib/radio";
@@ -30,7 +33,59 @@ async function openExternalLink(rawUrl: string) {
 
 export function EtherView() {
   const { tab, station } = useRadio();
-  const widgetUrl = `/table2.html?radio=${encodeURIComponent(station.id)}&accent=${encodeURIComponent(station.theme.accent)}&glow=${encodeURIComponent(station.theme.glow)}`;
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const loadNativeTable = async (query = "") => {
+    const base = "https://myradio24.com" + "/ru/table/" + station.id;
+
+    
+    
+    const url = query
+      ? base + "?search=" + encodeURIComponent(query)
+      : base + "?_=" + Date.now();
+    try {
+      const res = await CapacitorHttp.get({
+        url,
+        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)" },
+      });
+      const html = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "TABLE_HTML", html, isSearch: Boolean(query) },
+        "*"
+      );
+    } catch {
+      iframeRef.current?.contentWindow?.postMessage({ type: "TABLE_ERR" }, "*");
+    }
+  };
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "REQ_TABLE") {
+        void loadNativeTable(e.data.query || "");
+      } else if (e.data?.type === "SEND_ORDER") {
+        const base = "https://myradio24.com" + "/ru/table/" + station.id;
+        
+        void CapacitorHttp.post({
+          url: base,
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          data: e.data.body,
+        }).then(() => {
+          iframeRef.current?.contentWindow?.postMessage({ type: "ORDER_OK" }, "*");
+          void loadNativeTable("");
+        });
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [station.id]);
+
+  const src =
+    "/table2.html?radio=" +
+    encodeURIComponent(station.id) +
+    "&accent=" +
+    encodeURIComponent(station.theme.accent) +
+    "&glow=" +
+    encodeURIComponent(station.theme.glow);
 
   return (
     <section
@@ -38,8 +93,8 @@ export function EtherView() {
       style={{
         display: tab === "ether" ? "flex" : "none",
         flexDirection: "column",
-        height: "100%",
-        paddingBottom: "76px",
+        gap: "12px",
+        paddingBottom: "84px",
       }}
     >
       <div
@@ -47,16 +102,15 @@ export function EtherView() {
         style={{
           borderColor: station.theme.glow,
           boxShadow: `0 10px 30px ${station.theme.glow}`,
-          padding: "10px",
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          minHeight: "520px",
+          padding: "12px",
         }}
       >
         <div
           style={{
-            marginBottom: "8px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
             paddingBottom: "8px",
             borderBottom: `1px solid ${station.theme.glow}`,
           }}
@@ -65,23 +119,25 @@ export function EtherView() {
             СТОЛ ЗАКАЗОВ · {station.name}
           </span>
         </div>
-
         <iframe
+          ref={iframeRef}
           key={station.id}
-          src={widgetUrl}
-          title={`Стол заказов ${station.name}`}
+          src={src}
+          onLoad={() => void loadNativeTable("")}
+          title="Стол заказов"
           style={{
             width: "100%",
-            flex: 1,
-            minHeight: "480px",
+            height: "650px",
             border: "none",
-            background: "transparent",
+            borderRadius: "8px",
+            backgroundColor: "transparent",
           }}
         />
       </div>
     </section>
   );
 }
+
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
   const onAir = isOnAir(status);
