@@ -33,60 +33,11 @@ async function openExternalLink(rawUrl: string) {
 
 export function EtherView() {
   const { tab, station } = useRadio();
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  const loadNativeTable = async (query = "") => {
-    const base = "https://myradio24.com" + "/ru/table/" + station.id;
-
-    
-    
-        const url = query
-      ? base + "?search=" + encodeURIComponent(query)
-      : base + "?abc=" + encodeURIComponent("А");
-    
-    try {
-      const res = await CapacitorHttp.get({
-        url,
-        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)" },
-      });
-      const html = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "TABLE_HTML", html, isSearch: Boolean(query) },
-        "*"
-      );
-    } catch {
-      iframeRef.current?.contentWindow?.postMessage({ type: "TABLE_ERR" }, "*");
-    }
-  };
-
-  useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.data?.type === "REQ_TABLE") {
-        void loadNativeTable(e.data.query || "");
-      } else if (e.data?.type === "SEND_ORDER") {
-        const base = "https://myradio24.com" + "/ru/table/" + station.id;
-        
-        void CapacitorHttp.post({
-          url: base,
-          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-          data: e.data.body,
-        }).then(() => {
-          iframeRef.current?.contentWindow?.postMessage({ type: "ORDER_OK" }, "*");
-          void loadNativeTable("");
-        });
-      }
-    };
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, [station.id]);
 
   const src =
-    "/table2.html?radio=" +
-    encodeURIComponent(station.id) +
-    "&accent=" +
-    encodeURIComponent(station.theme.accent) +
-    "&glow=" +
-    encodeURIComponent(station.theme.glow);
+    "https://myradio24.com" +
+    "/ru/table/" +
+    encodeURIComponent(station.id);
 
   return (
     <section
@@ -120,24 +71,32 @@ export function EtherView() {
             СТОЛ ЗАКАЗОВ · {station.name}
           </span>
         </div>
-        <iframe
-          ref={iframeRef}
-          key={station.id}
-          src={src}
-          onLoad={() => void loadNativeTable("")}
-          title="Стол заказов"
+        <div
           style={{
             width: "100%",
-            height: "650px",
-            border: "none",
-            borderRadius: "8px",
-            backgroundColor: "transparent",
+            height: "680px",
+            borderRadius: "10px",
+            overflow: "hidden",
+            backgroundColor: "#111115",
           }}
-        />
+        >
+          <iframe
+            key={station.id}
+            src={src}
+            title="Стол заказов"
+            style={{
+              width: "100%",
+              height: "100%",
+              border: "none",
+              filter: "invert(0.91) hue-rotate(180deg) contrast(1.05)",
+            }}
+          />
+        </div>
       </div>
     </section>
   );
 }
+
 
 export function InfoView() {
   const { tab, station, stationId, setStation, status, quality } = useRadio();
