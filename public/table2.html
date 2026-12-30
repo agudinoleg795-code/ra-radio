@@ -175,7 +175,7 @@
 
           var cover = imgEl ? imgEl.getAttribute("src") || "" : "";
           if (cover && cover.indexOf("http") !== 0) {
-            cover = host + cover.replace(/^\/+/, "");
+            cover = host + "/" + cover.replace(/^\/+/, "");
           }
 
           var card = document.createElement("div");
