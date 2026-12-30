@@ -323,6 +323,52 @@
       if (accent) document.documentElement.style.setProperty("--accent", accent);
       if (glow) document.documentElement.style.setProperty("--glow", glow);
 
+      var OrigXHR = window.XMLHttpRequest;
+      function ProxyXHR() {
+        var xhr = new OrigXHR();
+        var reqMethod = "GET";
+        var reqUrl = "";
+        var origOpen = xhr.open;
+        var origSend = xhr.send;
+
+        xhr.open = function (method, url) {
+          reqMethod = method;
+          reqUrl = String(url || "");
+          if (reqUrl.indexOf("//") === 0) reqUrl = "https:" + reqUrl;
+          return origOpen.apply(xhr, arguments);
+        };
+
+        xhr.send = function (body) {
+          var isRadioApi = reqUrl.indexOf("myradio24") !== -1 || reqUrl.indexOf("vmeste.eu") !== -1;
+          if (isRadioApi && window.parent && window.parent !== window) {
+            var reqId = "xhr_" + Math.random().toString(36).slice(2);
+            var onMsg = function (ev) {
+              if (!ev.data || ev.data.type !== "MR24_RES" || ev.data.id !== reqId) return;
+              window.removeEventListener("message", onMsg);
+              var text = ev.data.text || "";
+              Object.defineProperty(xhr, "readyState", { value: 4 });
+              Object.defineProperty(xhr, "status", { value: ev.data.status || 200 });
+              Object.defineProperty(xhr, "responseText", { value: text });
+              Object.defineProperty(xhr, "response", { value: text });
+              if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange();
+              if (typeof xhr.onload === "function") xhr.onload();
+            };
+            window.addEventListener("message", onMsg);
+            window.parent.postMessage({
+              type: "MR24_REQ",
+              id: reqId,
+              method: reqMethod,
+              url: reqUrl,
+              body: body ? String(body) : ""
+            }, "*");
+            return;
+          }
+          return origSend.apply(xhr, arguments);
+        };
+        return xhr;
+      }
+      window.XMLHttpRequest = ProxyXHR;
+
       var apiScript = document.createElement("script");
       apiScript.src = "https://vmeste.eu" + "/lib/api.js?v5.19";
       apiScript.onload = function () {
