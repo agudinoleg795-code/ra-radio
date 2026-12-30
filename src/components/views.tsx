@@ -88,7 +88,8 @@ export function EtherView() {
               width: "100%",
               height: "100%",
               border: "none",
-              filter: "invert(0.91) hue-rotate(180deg) contrast(1.05)",
+              filter: "brightness(0.78) contrast(1.15)",
+              
             }}
           />
         </div>
