@@ -53,6 +53,8 @@ export function EtherView() {
   const [sending, setSending] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [isSearchMode, setIsSearchMode] = useState(false);
+  const [debugText, setDebugText] = useState("");
+  
 
   const host = "https://myradio24.com";
   const tableEndpoint = host + "/ru/table/" + encodeURIComponent(station.id);
@@ -151,6 +153,23 @@ export function EtherView() {
 
       setTracks(mapped);
       setIsSearchMode(Boolean(query.trim()));
+            if (mapped.length === 0) {
+        try {
+          const jsRes = await CapacitorHttp.get({
+            url: host + "/player/" + "player.js?v5.19",
+          });
+          const jsText = String(jsRes.data || "");
+          const pos = jsText.indexOf("table_files");
+          setDebugText(
+            pos !== -1
+              ? jsText.slice(Math.max(0, pos - 120), pos + 250)
+              : "RAW: " + JSON.stringify(filesData).slice(0, 300)
+          );
+        } catch (err) {
+          setDebugText("ERR: " + String(err));
+        }
+      }
+
     } catch {
       setStatusMsg({ text: "Не удалось загрузить каталог треков.", ok: false });
     } finally {
@@ -475,7 +494,8 @@ export function EtherView() {
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {!loading && tracks.length === 0 && (
             <div style={{ textAlign: "center", padding: "18px 10px", color: "#71717a", fontSize: "13px" }}>
-              Треки не найдены. Введите название или исполнителя в поиск.
+              Треки не найдены. {debugText}
+              
             </div>
           )}
 
