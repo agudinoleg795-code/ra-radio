@@ -40,9 +40,10 @@ export function EtherView() {
 
     
     
-    const url = query
+        const url = query
       ? base + "?search=" + encodeURIComponent(query)
-      : base + "?_=" + Date.now();
+      : base + "?abc=" + encodeURIComponent("А");
+    
     try {
       const res = await CapacitorHttp.get({
         url,
