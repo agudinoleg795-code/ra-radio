@@ -42,6 +42,68 @@ interface OrderTrack {
 
 export function EtherView() {
   const { tab, station } = useRadio();
+    return (
+    <section
+      className={cn("view", tab === "ether" && "active")}
+      style={{
+        display: tab === "ether" ? "flex" : "none",
+        flexDirection: "column",
+        gap: "12px",
+        paddingBottom: "84px",
+        width: "100%",
+        overflowX: "hidden",
+      }}
+    >
+      <div
+        className="panel"
+        style={{
+          borderColor: station.theme.glow,
+          boxShadow: `0 10px 30px ${station.theme.glow}`,
+          padding: "12px",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
+            paddingBottom: "8px",
+            borderBottom: `1px solid ${station.theme.glow}`,
+          }}
+        >
+          <span style={{ color: station.theme.accent, fontSize: "15px", fontWeight: 800 }}>
+            СТОЛ ЗАКАЗОВ · {station.name}
+          </span>
+        </div>
+
+        <div
+          style={{
+            width: "100%",
+            height: "700px",
+            borderRadius: "10px",
+            overflow: "hidden",
+            backgroundColor: "#141418",
+          }}
+        >
+          <iframe
+            key={station.id}
+            src={"https://myradio24.com" + "/ru/table/" + encodeURIComponent(station.id)}
+            title="Стол заказов"
+            style={{
+              width: "100%",
+              height: "100%",
+              border: "none",
+              display: "block",
+              filter: "invert(0.88) hue-rotate(180deg) saturate(1.15) contrast(1.08)",
+            }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+
   const [tracks, setTracks] = useState<OrderTrack[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTrack, setSelectedTrack] = useState<OrderTrack | null>(null);
