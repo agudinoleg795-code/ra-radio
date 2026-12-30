@@ -87,18 +87,21 @@ export function EtherView() {
             backgroundColor: "#141418",
           }}
         >
-          <iframe
+              <iframe
             key={station.id}
             src={"https://myradio24.com" + "/ru/table/" + encodeURIComponent(station.id)}
             title="Стол заказов"
             style={{
-              width: "100%",
-              height: "100%",
+              width: "125%",
+              height: "875px",
               border: "none",
               display: "block",
-              filter: "invert(0.88) hue-rotate(180deg) saturate(1.15) contrast(1.08)",
+              transform: "scale(0.8)",
+              transformOrigin: "0 0",
+              filter: "brightness(0.88) contrast(1.06)",
             }}
           />
+          
         </div>
       </div>
     </section>
