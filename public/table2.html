@@ -369,17 +369,37 @@
       }
       window.XMLHttpRequest = ProxyXHR;
 
-      var apiScript = document.createElement("script");
-      apiScript.src = "https://vmeste.eu" + "/lib/api.js?v5.19";
-      apiScript.onload = function () {
-        var playerScript = document.createElement("script");
-        playerScript.src = "https://myradio24.com" + "/player/player.js?v5.19";
-        playerScript.setAttribute("data-port", port);
-        playerScript.setAttribute("data-lang", "ru");
-        document.body.appendChild(playerScript);
-      };
-      document.body.appendChild(apiScript);
+            window.MY = window.MY || { lang: "ru", port: port };
+
+      function loadPlayerScripts() {
+        var apiScript = document.createElement("script");
+        apiScript.src = "https://vmeste.eu" + "/lib/api.js?v5.19";
+        apiScript.onload = function () {
+          var playerScript = document.createElement("script");
+          playerScript.src = "https://myradio24.com" + "/player/player.js?v5.19";
+          playerScript.setAttribute("data-port", port);
+          playerScript.setAttribute("data-lang", "ru");
+          document.body.appendChild(playerScript);
+        };
+        document.body.appendChild(apiScript);
+      }
+
+      if (typeof window.jQuery === "undefined") {
+        var jqScript = document.createElement("script");
+        jqScript.src = "https://myradio24.com" + "/js/jquery.min.js";
+        jqScript.onload = loadPlayerScripts;
+        jqScript.onerror = function () {
+          var jqFallback = document.createElement("script");
+          jqFallback.src = "https://jquery.com" + "/jquery-3.6.0.min.js";
+          jqFallback.onload = loadPlayerScripts;
+          document.body.appendChild(jqFallback);
+        };
+        document.body.appendChild(jqScript);
+      } else {
+        loadPlayerScripts();
+      }
     })();
+
   </script>
 
 </body>
