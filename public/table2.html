@@ -231,9 +231,11 @@
           ? "Результаты поиска (" + count + ") — нажмите для заказа"
           : "Треки в базе (" + count + ") — нажмите для заказа";
 
-        if (count === 0) {
-          listEl.innerHTML = "<div style='text-align:center;color:#71717a;padding:16px;'>Треки не найдены</div>";
-        }
+                if (count === 0) {
+          var raw = html.replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 700);
+          listEl.innerHTML = "<div style='color:#a1a1aa;font-size:11px;padding:10px;word-break:break-all;background:#0d0d12;border-radius:8px;'>Ответ сервера:<br>" + raw + "</div>";
+                }
+        
       }
 
       window.addEventListener("message", function (e) {
