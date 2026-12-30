@@ -311,6 +311,8 @@
 
   <div id="my_table_songs"></div>
   <div id="my_table_cover"></div>
+  <div id="dbg" style="font-size:11px; color:#f87171; padding:8px; word-break:break-all;">Загрузка скриптов...</div>
+  
   <!--END TABLE2-->
 
   <script>
@@ -369,36 +371,47 @@
       }
       window.XMLHttpRequest = ProxyXHR;
 
-            window.MY = window.MY || { lang: "ru", port: port };
+                  var dbg = document.getElementById("dbg");
+      function logDbg(msg) {
+        if (dbg) dbg.innerHTML += "<br>" + msg;
+      }
+
+      window.onerror = function (msg, url, line) {
+        logDbg("JS ERR: " + msg + " (" + line + ")");
+      };
+
+      window.MY = window.MY || { lang: "ru", port: port };
 
       function loadPlayerScripts() {
+        logDbg("1. jQuery OK, грузим api.js...");
         var apiScript = document.createElement("script");
         apiScript.src = "https://vmeste.eu" + "/lib/api.js?v5.19";
+        apiScript.onerror = function () { logDbg("ERR: api.js не загрузился"); };
         apiScript.onload = function () {
+          logDbg("2. api.js OK, грузим player.js...");
           var playerScript = document.createElement("script");
           playerScript.src = "https://myradio24.com" + "/player/player.js?v5.19";
           playerScript.setAttribute("data-port", port);
           playerScript.setAttribute("data-lang", "ru");
+          playerScript.onerror = function () { logDbg("ERR: player.js не загрузился"); };
+          playerScript.onload = function () {
+            logDbg("3. player.js OK! Функции: " + typeof $.table_enable + " / " + typeof $.table_search);
+            if (typeof $.table_enable === "function") {
+              $.table_enable();
+            }
+          };
           document.body.appendChild(playerScript);
         };
         document.body.appendChild(apiScript);
       }
 
-      if (typeof window.jQuery === "undefined") {
-        var jqScript = document.createElement("script");
-        jqScript.src = "https://myradio24.com" + "/js/jquery.min.js";
-        jqScript.onload = loadPlayerScripts;
-        jqScript.onerror = function () {
-          var jqFallback = document.createElement("script");
-          jqFallback.src = "https://jquery.com" + "/jquery-3.6.0.min.js";
-          jqFallback.onload = loadPlayerScripts;
-          document.body.appendChild(jqFallback);
-        };
-        document.body.appendChild(jqScript);
-      } else {
-        loadPlayerScripts();
-      }
+      var jqScript = document.createElement("script");
+      jqScript.src = "https://code.jquery.com" + "/jquery-3.6.0.min.js";
+      jqScript.onload = loadPlayerScripts;
+      jqScript.onerror = function () { logDbg("ERR: jQuery не загрузился"); };
+      document.body.appendChild(jqScript);
     })();
+
 
   </script>
 
