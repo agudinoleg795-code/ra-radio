@@ -1,384 +1,304 @@
 <!DOCTYPE html>
-<html lang="ru" class="darktheme">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Стол заказов</title>
   <style>
     :root {
-      --accent: #ff5500;
-      --glow: rgba(255, 85, 0, 0.25);
+      --accent: #ff2a3c;
+      --glow: rgba(255, 42, 60, 0.35);
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      background-color: transparent !important;
+      margin: 0; padding: 0;
+      background: transparent !important;
       color: #f4f4f5 !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      line-height: 1.4;
+      font-size: 14px; line-height: 1.4;
       overflow-x: hidden;
     }
-
-    h1 {
-      display: none;
-    }
-
-    #my_table_off {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      padding: 12px;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      font-weight: 600;
-    }
-
-    .dark-box {
-      background: rgba(24, 24, 29, 0.85);
+    .box {
+      background: rgba(20, 20, 26, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 12px;
     }
-
-    .field-group {
-      margin-bottom: 10px;
+    .lbl {
+      display: block; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; color: #a1a1aa; margin: 8px 0 4px 0;
     }
-
-    .field-label {
-      display: block;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #a1a1aa;
-      margin-bottom: 4px;
-      font-weight: 700;
+    .lbl:first-child { margin-top: 0; }
+    input, textarea {
+      width: 100%; background: #0d0d12;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px; color: #fff;
+      padding: 10px 12px; font-size: 15px; font-family: inherit; outline: none;
     }
-
-    input[type="text"],
-    textarea {
-      width: 100%;
-      background-color: #111115 !important;
-      border: 1px solid rgba(255, 255, 255, 0.12) !important;
-      border-radius: 8px;
-      color: #ffffff !important;
-      padding: 10px 12px;
-      font-size: 15px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input[type="text"]:focus,
-    textarea:focus {
-      border-color: var(--accent) !important;
+    input:focus, textarea:focus {
+      border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--glow);
     }
-
     button {
-      background-color: var(--accent) !important;
-      color: #ffffff !important;
-      border: none;
-      border-radius: 8px;
-      padding: 11px 16px;
-      font-size: 13px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; padding: 11px 16px;
+      font-size: 13px; font-weight: 800; text-transform: uppercase;
       cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
     }
-
-    button:active {
-      transform: scale(0.98);
-      opacity: 0.9;
-    }
-    .req-hint {
-      font-size: 11px;
-      color: #71717a;
-      margin: 6px 0 10px 0;
-    }
-
-    .queue-bar {
-      font-size: 13px;
-      color: #d4d4d8;
-    }
-    .queue-bar b {
-      color: var(--accent);
-    }
-
-    .my_table_order {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px;
-      margin-top: 8px;
-      background: #111115;
+    button:active { opacity: 0.85; transform: scale(0.98); }
+    .song-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px; margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 8px;
+      border-radius: 10px; cursor: pointer;
     }
-    .my_table_order_comment {
-      font-size: 12px;
-      color: #a1a1aa;
-      margin-top: 3px;
+    .song-card:active { border-color: var(--accent); background: rgba(255, 255, 255, 0.08); }
+    .song-cover {
+      width: 48px; height: 48px; border-radius: 6px;
+      object-fit: cover; background: #121218; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-weight: 800; overflow: hidden;
     }
-
-    #my_table_search_form {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
+    .song-info { flex: 1; min-width: 0; }
+    .song-artist {
+      font-weight: 700; font-size: 13px; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #my_table_search_input {
-      flex: 1;
-      min-width: 0;
+    .song-title {
+      font-size: 12px; color: #a1a1aa;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
     }
-    #my_table_search_form button {
-      flex-shrink: 0;
-      padding: 10px 14px;
+    .song-time { font-size: 11px; color: #71717a; flex-shrink: 0; }
+    .msg {
+      padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      margin-bottom: 12px; display: none;
     }
-
-    #my_table_abc {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 10px;
-    }
-    #my_table_abc a,
-    #my_table_abc span,
-    #my_table_abc b {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 28px;
-      height: 28px;
-      padding: 0 7px;
-      background: #111115;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      color: #e4e4e7;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    #my_table_abc b {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .track-hint {
-      font-size: 12px;
-      color: #a1a1aa;
-      margin: 0;
-    }
-
-    #my_table_random,
-    #my_table_search {
-      font-size: 12px;
-      color: #a1a1aa;
-      margin: 12px 0 8px 0;
-    }
-    #my_table_random b,
-    #my_table_search b {
-      color: var(--accent);
-      text-transform: uppercase;
-    }
-
-    .my_table_song {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px;
-      margin-bottom: 6px;
-      background: rgba(24, 24, 29, 0.9) !important;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 10px !important;
-      cursor: pointer;
-      transition: background-color 0.15s, border-color 0.15s;
-    }
-
-    .my_table_song:hover,
-    .darktheme .my_table_song:hover,
-    .my_table_song:active {
-      background-color: #202028 !important;
-      border-color: var(--accent);
-      border-radius: 10px !important;
-    }
-
-    .my_table_song_cover {
-      width: 46px;
-      height: 46px;
-      border-radius: 6px;
-      object-fit: cover;
-      background: #111115;
-      flex-shrink: 0;
-    }
-
-    .song-meta {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .my_table_song_artist {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .my_table_song_title {
-      font-size: 12px;
-      color: #a1a1aa;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-
-    .my_table_song_length {
-      font-size: 11px;
-      color: #71717a;
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-
-    #my_table_cover {
-      display: none !important;
-    }
+    .msg.ok { display: block; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+    .msg.err { display: block; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
   </style>
 </head>
 <body>
+  <div id="statusMsg" class="msg"></div>
 
-  <!--TABLE2 - ЭКСПЕРИМЕНТАЛЬНАЯ расширенная версия стола заказов -->
-  <h1>Стол заказов</h1>
-
-  <div id="my_table_off" style="display:none; text-align:center;">
-    Сейчас заказы не принимаются, попробуйте позже.
-  </div>
-
-  <form id="my_table_form" class="dark-box" action="" method="post" accept-charset="UTF-8" style="display:none;">
-    <input type="hidden" name="act" value="table_order">
-    <input type="hidden" id="my_table_fileid" name="fileid">
-    
-    <div class="field-group">
-      <label class="field-label" for="my_table_artist">Артист*</label>
-      <input type="text" id="my_table_artist" maxlength="50" required value="">
+  <!-- Форма заказа (появляется при выборе трека) -->
+  <form id="orderForm" class="box" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <b style="color:var(--accent); font-size:12px;">ЗАКАЗ ТРЕКА В ЭФИР</b>
+      <span id="cancelBtn" style="color:#a1a1aa; font-size:12px; cursor:pointer;">✕ Отмена</span>
     </div>
-
-    <div class="field-group">
-      <label class="field-label" for="my_table_song">Название трека*</label>
-      <input type="text" id="my_table_song" maxlength="50" required value="">
-    </div>
-
-    <div class="field-group">
-      <label class="field-label" for="my_table_from">От кого*:</label>
-      <input type="text" id="my_table_from" maxlength="30" required value="">
-    </div>
-
-    <div class="field-group">
-      <label class="field-label" for="my_table_for">Для кого:</label>
-      <input type="text" id="my_table_for" maxlength="30" value="">
-    </div>
-
-    <div class="field-group" style="margin-bottom:0;">
-      <label class="field-label" for="my_table_comment">Комментарий</label>
-      <textarea id="my_table_comment" rows="2" maxlength="500" class="vm_imTextarea vm_uploadTextarea"></textarea>
-    </div>
-
-    <div class="req-hint">* — поля обязательные для заполнения</div>
-    <button type="submit" style="width:100%;">Заказать музыку на радио</button>
+    <input type="hidden" id="fId">
+    <label class="lbl">Артист *</label>
+    <input type="text" id="fArtist" required maxlength="50">
+    <label class="lbl">Трек *</label>
+    <input type="text" id="fSong" required maxlength="50">
+    <label class="lbl">От кого *</label>
+    <input type="text" id="fFrom" required maxlength="30" placeholder="Ваше имя">
+    <label class="lbl">Для кого</label>
+    <input type="text" id="fFor" maxlength="30" placeholder="Необязательно">
+    <label class="lbl">Комментарий</label>
+    <textarea id="fComment" rows="2" maxlength="500" placeholder="Привет или пожелание..."></textarea>
+    <button type="submit" id="submitBtn" style="width:100%; margin-top:10px;">Заказать музыку на радио</button>
   </form>
 
-  <div class="dark-box queue-bar">
-    <b>Ваши заказы</b><br>
-    Ваш заказ в очереди: <b class="my_table_waiting">0</b>. Всего в очереди: <b class="my_table_turn">0</b>.
-
-    <!-- Order HTML template -->
-    <div id="my_table_order_html" style="display:none;">
-      <div class="my_table_order">
-        <div class="my_table_order_statushtml"></div>
-        <div style="flex:1; min-width:0;">
-          <b class="my_table_order_song"></b><br>
-          От: <span class="my_table_order_from"></span> &nbsp; 
-          Для: <span class="my_table_order_for"></span>
-          <div class="my_table_order_comment"></div>
-        </div>
-      </div>
+  <!-- Очередь и поиск -->
+  <div class="box">
+    <div style="font-size:13px; margin-bottom:10px;">
+      В очереди заказов: <b id="turnCount" style="color:var(--accent);">0</b>
     </div>
-
-    <div id="my_table_orders"></div>
-  </div>
-
-  <div class="dark-box">
-    <form id="my_table_search_form" action="" method="post" onsubmit="return $.table_search(this.search.value);" style="display:none;">
-      <input id="my_table_search_input" type="text" name="search" placeholder="Исполнитель или трек..." value=""> 
+    <form id="searchForm" style="display:flex; gap:8px;">
+      <input type="text" id="searchInput" placeholder="Поиск артиста или трека...">
       <button type="submit">Поиск</button>
     </form>
-
-    <div id="my_table_abc"></div>
-
-    <p class="track-hint">
-      Не нашли ваш любимый трек? Напишите его в комментарии к заказу любого другого трека, и мы добавим его в эфир!
-    </p>
-  </div>
-
-  <div id="my_table_random" style="display:none;"><b>Случайные результаты</b> — для заказа нажмите на трек</div>
-  <div id="my_table_search" style="display:none;"><b>Результаты поиска</b> — для заказа нажмите на трек</div>
-
-  <!-- Song HTML template -->
-  <div id="my_table_song_html" style="display:none;">
-    <div class="my_table_song">
-      <img class="my_table_song_cover" width="46" height="46" onmouseover="$.table_cover(this,1);" onmouseout="$.table_cover(this,0);" alt="Обложка трека">
-      <div class="song-meta">
-        <b class="my_table_song_artist"></b>
-        <div class="my_table_song_title"></div>
-      </div>
-      <div class="my_table_song_length"></div>
+    <div style="font-size:12px; color:#a1a1aa; margin-top:8px;">
+      Не нашли трек? Напишите его в комментарии к заказу любого другого трека!
     </div>
   </div>
 
-  <div id="my_table_songs"></div>
-  <div id="my_table_cover"></div>
-  <!--END TABLE2-->
-
-  <!--END TABLE2-->
-
+  <div id="listHeader" style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; margin:0 0 8px 2px;">
+    Загрузка треков...
+  </div>
+  <div id="songsList"></div>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
-      var radioId = params.get("radio") || "rockataka";
+      var radio = params.get("radio") || "rockataka";
       var accent = params.get("accent");
       var glow = params.get("glow");
 
       if (accent) document.documentElement.style.setProperty("--accent", accent);
       if (glow) document.documentElement.style.setProperty("--glow", glow);
 
-      // 1. Подключаем официальный скрипт движка MyRadio24 с правильным data-radio
-      var jq = document.createElement("script");
-      jq.src = "https://googleapis.com";
-      jq.onload = function () {
-        var mr = document.createElement("script");
-        mr.src = "https://myradio24.com";
-        mr.setAttribute("data-radio", radioId);
-        mr.setAttribute("data-interval", "15");
-        mr.setAttribute("data-vmid", "0");
-        mr.setAttribute("data-lang", "ru");
-        document.body.appendChild(mr);
+      var host = "https://myradio24.com";
+      var tableUrl = host + "ru/table/" + encodeURIComponent(radio);
+
+      var listEl = document.getElementById("songsList");
+      var headerEl = document.getElementById("listHeader");
+      var turnEl = document.getElementById("turnCount");
+      var msgEl = document.getElementById("statusMsg");
+      var orderForm = document.getElementById("orderForm");
+
+      function showMsg(text, isOk) {
+        msgEl.textContent = text;
+        msgEl.className = "msg " + (isOk ? "ok" : "err");
+      }
+
+      function renderSongs(html, isSearch) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var turn = doc.querySelector(".my_table_turn");
+        if (turn) turnEl.textContent = turn.textContent.trim();
+
+        var rows = doc.querySelectorAll(".my_table_song, tr[onclick]");
+        listEl.innerHTML = "";
+        var count = 0;
+
+        rows.forEach(function (row, idx) {
+          var artistEl = row.querySelector(".my_table_song_artist, b");
+          var titleEl = row.querySelector(".my_table_song_title");
+          var imgEl = row.querySelector("img");
+          var lenEl = row.querySelector(".my_table_song_length");
+
+          var artist = artistEl ? artistEl.textContent.trim() : "";
+          var title = titleEl ? titleEl.textContent.trim() : "";
+
+          if (!title && row.textContent.indexOf(" - ") !== -1) {
+            var parts = row.textContent.trim().split(" - ");
+            artist = parts[0].trim();
+            title = parts.slice(1).join(" - ").trim();
+          }
+          if (!artist && !title) return;
+
+          var onclick = row.getAttribute("onclick") || "";
+          var m = onclick.match(/(\d+)/);
+          var id = row.getAttribute("data-id") || (m ? m[1] : String(idx + 1));
+
+          var cover = imgEl ? imgEl.getAttribute("src") || "" : "";
+          if (cover && cover.indexOf("http") !== 0) {
+            cover = host + cover.replace(/^\/+/, "");
+          }
+
+          var card = document.createElement("div");
+          card.className = "song-card";
+
+          var covBox = document.createElement("div");
+          covBox.className = "song-cover";
+          if (cover && cover.indexOf("nocover") === -1) {
+            var img = document.createElement("img");
+            img.src = cover;
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "cover";
+            img.onerror = function () { covBox.textContent = "♪"; };
+            covBox.appendChild(img);
+          } else {
+            covBox.textContent = "♪";
+          }
+
+          var info = document.createElement("div");
+          info.className = "song-info";
+          var aDiv = document.createElement("div");
+          aDiv.className = "song-artist";
+          aDiv.textContent = artist || radio.toUpperCase();
+          var tDiv = document.createElement("div");
+          tDiv.className = "song-title";
+          tDiv.textContent = title;
+          info.appendChild(aDiv);
+          info.appendChild(tDiv);
+
+          card.appendChild(covBox);
+          card.appendChild(info);
+
+          if (lenEl && lenEl.textContent.trim()) {
+            var timeDiv = document.createElement("div");
+            timeDiv.className = "song-time";
+            timeDiv.textContent = lenEl.textContent.trim();
+            card.appendChild(timeDiv);
+          }
+
+          card.onclick = function () {
+            document.getElementById("fId").value = id;
+            document.getElementById("fArtist").value = artist;
+            document.getElementById("fSong").value = title;
+            orderForm.style.display = "block";
+            msgEl.style.display = "none";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+
+          listEl.appendChild(card);
+          count++;
+        });
+
+        headerEl.textContent = isSearch
+          ? "Результаты поиска (" + count + ") — нажмите для заказа"
+          : "Треки в базе (" + count + ") — нажмите для заказа";
+
+        if (count === 0) {
+          listEl.innerHTML = "<div style='text-align:center;color:#71717a;padding:16px;'>Треки не найдены</div>";
+        }
+      }
+
+      function loadTracks(query) {
+        headerEl.textContent = "Загрузка треков...";
+        var url = query
+          ? tableUrl + "?search=" + encodeURIComponent(query)
+          : tableUrl + "?_=" + Date.now();
+
+        fetch(url)
+          .then(function (r) { return r.text(); })
+          .then(function (html) { renderSongs(html, Boolean(query)); })
+          .catch(function () {
+            headerEl.textContent = "Ошибка загрузки";
+            showMsg("Не удалось загрузить треки с сервера.", false);
+          });
+      }
+
+      document.getElementById("searchForm").onsubmit = function (e) {
+        e.preventDefault();
+        loadTracks(document.getElementById("searchInput").value.trim());
       };
-      document.body.appendChild(jq);
+
+      document.getElementById("cancelBtn").onclick = function () {
+        orderForm.style.display = "none";
+      };
+
+      orderForm.onsubmit = function (e) {
+        e.preventDefault();
+        var btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.textContent = "Отправка...";
+
+        var body = new URLSearchParams();
+        body.append("act", "table_order");
+        body.append("fileid", document.getElementById("fId").value);
+        body.append("artist", document.getElementById("fArtist").value);
+        body.append("song", document.getElementById("fSong").value);
+        body.append("from", document.getElementById("fFrom").value);
+        body.append("for", document.getElementById("fFor").value);
+        body.append("comment", document.getElementById("fComment").value);
+
+        fetch(tableUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          body: body.toString()
+        })
+          .then(function () {
+            orderForm.style.display = "none";
+            document.getElementById("fComment").value = "";
+            showMsg("Заказ отправлен в эфир!", true);
+            loadTracks(document.getElementById("searchInput").value.trim());
+          })
+          .catch(function () {
+            showMsg("Ошибка при отправке заказа.", false);
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "Заказать музыку на радио";
+          });
+      };
+
+      loadTracks("");
     })();
   </script>
-
 </body>
 </html>
-
