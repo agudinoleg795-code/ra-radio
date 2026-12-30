@@ -159,7 +159,7 @@ export function EtherView() {
             url: host + "/player/" + "player.js?v5.19",
           });
           const jsText = String(jsRes.data || "");
-          const pos = jsText.indexOf("$.table_search");
+          const pos = jsText.indexOf("$.my_api=function");
           setDebugText(
             pos !== -1
               ? jsText.slice(Math.max(0, pos - 200), pos + 450)
