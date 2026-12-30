@@ -480,7 +480,8 @@ export function EtherView() {
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {!loading && tracks.length === 0 && (
             <div style={{ textAlign: "center", padding: "18px 10px", color: "#71717a", fontSize: "13px" }}>
-              Треки не найдены. {debugText}
+             Треки не найдены. Введите название или исполнителя в поиск.
+              
               
             </div>
           )}
