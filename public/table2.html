@@ -311,7 +311,7 @@
 
   <div id="my_table_songs"></div>
   <div id="my_table_cover"></div>
-  <div id="dbg" style="font-size:11px; color:#f87171; padding:8px; word-break:break-all;">Загрузка скриптов...</div>
+  
   
   <!--END TABLE2-->
 
@@ -327,49 +327,78 @@
 
       var OrigXHR = window.XMLHttpRequest;
       function ProxyXHR() {
-        var xhr = new OrigXHR();
         var reqMethod = "GET";
         var reqUrl = "";
-        var origOpen = xhr.open;
-        var origSend = xhr.send;
+        var headers = {};
+        var isRadioApi = false;
+        var realXhr = null;
 
-        xhr.open = function (method, url) {
-          reqMethod = method;
-          reqUrl = String(url || "");
-          if (reqUrl.indexOf("//") === 0) reqUrl = "https:" + reqUrl;
-          return origOpen.apply(xhr, arguments);
-        };
+        var fakeXhr = {
+          readyState: 0,
+          status: 0,
+          responseText: "",
+          response: "",
+          onreadystatechange: null,
+          onload: null,
+          onerror: null,
+          setRequestHeader: function (k, v) {
+            headers[k] = v;
+            if (realXhr) realXhr.setRequestHeader(k, v);
+          },
+          open: function (method, url) {
+            reqMethod = method;
+            reqUrl = String(url || "");
+            if (reqUrl.indexOf("//") === 0) reqUrl = "https:" + reqUrl;
+            isRadioApi = reqUrl.indexOf("myradio24") !== -1 || reqUrl.indexOf("vmeste.eu") !== -1;
+            if (!isRadioApi) {
+              realXhr = new OrigXHR();
+              return realXhr.open.apply(realXhr, arguments);
+            }
+            fakeXhr.readyState = 1;
+          },
+          send: function (body) {
+            if (!isRadioApi && realXhr) {
+              realXhr.onreadystatechange = function () {
+                fakeXhr.readyState = realXhr.readyState;
+                fakeXhr.status = realXhr.status;
+                fakeXhr.responseText = realXhr.responseText;
+                fakeXhr.response = realXhr.response;
+                if (typeof fakeXhr.onreadystatechange === "function") fakeXhr.onreadystatechange();
+              };
+              realXhr.onload = function () {
+                if (typeof fakeXhr.onload === "function") fakeXhr.onload();
+              };
+              return realXhr.send.apply(realXhr, arguments);
+            }
 
-        xhr.send = function (body) {
-          var isRadioApi = reqUrl.indexOf("myradio24") !== -1 || reqUrl.indexOf("vmeste.eu") !== -1;
-          if (isRadioApi && window.parent && window.parent !== window) {
-            var reqId = "xhr_" + Math.random().toString(36).slice(2);
-            var onMsg = function (ev) {
-              if (!ev.data || ev.data.type !== "MR24_RES" || ev.data.id !== reqId) return;
-              window.removeEventListener("message", onMsg);
-              var text = ev.data.text || "";
-              Object.defineProperty(xhr, "readyState", { value: 4 });
-              Object.defineProperty(xhr, "status", { value: ev.data.status || 200 });
-              Object.defineProperty(xhr, "responseText", { value: text });
-              Object.defineProperty(xhr, "response", { value: text });
-              if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange();
-              if (typeof xhr.onload === "function") xhr.onload();
-            };
-            window.addEventListener("message", onMsg);
-            window.parent.postMessage({
-              type: "MR24_REQ",
-              id: reqId,
-              method: reqMethod,
-              url: reqUrl,
-              body: body ? String(body) : ""
-            }, "*");
-            return;
+            if (window.parent && window.parent !== window) {
+              var reqId = "xhr_" + Math.random().toString(36).slice(2);
+              var onMsg = function (ev) {
+                if (!ev.data || ev.data.type !== "MR24_RES" || ev.data.id !== reqId) return;
+                window.removeEventListener("message", onMsg);
+                var text = ev.data.text || "";
+                fakeXhr.readyState = 4;
+                fakeXhr.status = ev.data.status || 200;
+                fakeXhr.responseText = text;
+                fakeXhr.response = text;
+                if (typeof fakeXhr.onreadystatechange === "function") fakeXhr.onreadystatechange();
+                if (typeof fakeXhr.onload === "function") fakeXhr.onload();
+              };
+              window.addEventListener("message", onMsg);
+              window.parent.postMessage({
+                type: "MR24_REQ",
+                id: reqId,
+                method: reqMethod,
+                url: reqUrl,
+                body: body ? String(body) : ""
+              }, "*");
+            }
           }
-          return origSend.apply(xhr, arguments);
         };
-        return xhr;
+        return fakeXhr;
       }
       window.XMLHttpRequest = ProxyXHR;
+
 
                   var dbg = document.getElementById("dbg");
       function logDbg(msg) {
