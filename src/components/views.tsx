@@ -42,69 +42,7 @@ interface OrderTrack {
 
 export function EtherView() {
 const { tab, station } = useRadio();
-    return (
-    <section
-      className={cn("view", tab === "ether" && "active")}
-      style={{
-        display: tab === "ether" ? "flex" : "none",
-        flexDirection: "column",
-        gap: "12px",
-        paddingBottom: "84px",
-        width: "100%",
-        overflowX: "hidden",
-      }}
-    >
-      <div
-        className="panel"
-        style={{
-          borderColor: station.theme.glow,
-          boxShadow: `0 10px 30px ${station.theme.glow}`,
-          padding: "12px",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "10px",
-            paddingBottom: "8px",
-            borderBottom: `1px solid ${station.theme.glow}`,
-          }}
-        >
-          <span style={{ color: station.theme.accent, fontSize: "15px", fontWeight: 800 }}>
-            СТОЛ ЗАКАЗОВ · {station.name}
-          </span>
-        </div>
-
-        <div
-          style={{
-            width: "100%",
-            height: "700px",
-            borderRadius: "10px",
-            overflow: "hidden",
-            backgroundColor: "#141418",
-          }}
-        >
-          <iframe
-            key={station.id}
-            src={"https://myradio24.com" + "/ru/table/" + encodeURIComponent(station.id)}
-            title="Стол заказов"
-            style={{
-              width: "125%",
-              height: "875px",
-              border: "none",
-              display: "block",
-              transform: "scale(0.8)",
-              transformOrigin: "0 0",
-            }}
-          />
-        </div>
-      </div>
-    </section>
-  );
-  /*
+    
 
 const [tableHtml, setTableHtml] = useState<string>("");
   
@@ -126,11 +64,15 @@ const [tableHtml, setTableHtml] = useState<string>("");
             "Referer": "https://rock-ataka.ru",
           },
         });
-
+        
         let html = String(res.data || "");
+        
+         const darkCss = `
           <base href="${pageUrl}">
+          
+          
                     
-          <base href="https://myradio24.com{encodeURIComponent(station.id)}">
+          
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
           <style>
             * { box-sizing: border-box !important; max-width: 100% !important; }
@@ -252,7 +194,7 @@ const [tableHtml, setTableHtml] = useState<string>("");
     </section>
   );
 
-  */
+  
 
   const [tracks, setTracks] = useState<OrderTrack[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
