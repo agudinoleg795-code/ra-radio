@@ -1,0 +1,98 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies and build web
+        run: |
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @jofr/capacitor-media-session --legacy-peer-deps
+          npm run build
+
+      - name: Add Android platform
+        run: |
+          rm -rf android
+          npx cap init "RA Radio" "ru.rockataka.radio" --web-dir=dist || true
+          npx cap add android
+
+      - name: Configure light WebView base and SDK 36
+        run: |
+          cat << 'EOF' > patch_dark.py
+          import glob, re
+
+          for gradle in glob.glob("android/**/build.gradle*", recursive=True):
+              with open(gradle, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              txt = re.sub(r"compileSdkVersion\s+\d+", "compileSdkVersion 36", txt)
+              txt = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", txt)
+              txt = re.sub(r"compileSdk\s+\d+", "compileSdk 36", txt)
+              txt = re.sub(r"targetSdkVersion\s+\d+", "targetSdkVersion 35", txt)
+              txt = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", txt)
+              txt = re.sub(r"targetSdk\s+\d+", "targetSdk 35", txt)
+              txt = re.sub(r"com\.android\.tools\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.9.1", txt)
+              with open(gradle, "w", encoding="utf-8") as f:
+                  f.write(txt)
+
+          for java_file in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
+              with open(java_file, "r", encoding="utf-8") as f:
+                  code = f.read()
+              addition = '''
+                  @Override
+                  public void onStart() {
+                      super.onStart();
+                      androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                          androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                      );
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          android.webkit.WebView wv = this.bridge.getWebView();
+                          wv.setBackgroundColor(0xFF07070A);
+                          android.webkit.WebSettings ws = wv.getSettings();
+                          if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                              ws.setForceDark(android.webkit.WebSettings.FORCE_DARK_OFF);
+                          }
+                      }
+                  }
+              '''
+              idx = code.rfind("}")
+              if idx != -1:
+                  code = code[:idx] + addition + "\n}\n"
+              with open(java_file, "w", encoding="utf-8") as f:
+                  f.write(code)
+          EOF
+          python3 patch_dark.py
+          rm -f patch_dark.py
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ra-radio-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
