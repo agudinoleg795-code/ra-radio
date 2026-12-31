@@ -1,1 +1,101 @@
+name: Build Android APK
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+distribution: 'temurin'
+java-version: '21'
+
+      - name: Install dependencies and build web
+        run: |
+npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @jofr/capacitor-media-session --legacy-peer-deps
+npm run build
+
+      - name: Add Android platform
+        run: |
+rm -rf android
+if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+  npx cap init "RA Radio" "ru.rockataka.radio" --web-dir=dist
+fi
+npx cap add android
+
+      - name: Configure light WebView base and SDK 36
+        run: |
+cat << 'EOF' > patch_dark.py
+import glob, os, re
+
+for gfile in glob.glob("android/**/*.gradle*", recursive=True):
+    with open(gfile, "r", encoding="utf-8") as f:
+        c = f.read()
+    orig = c
+    c = re.sub(r"compileSdkVersion\s*=?\s*\d+", "compileSdkVersion = 36", c)
+    c = re.sub(r"compileSdk\s*=?\s*\d+", "compileSdk = 36", c)
+    c = re.sub(r"com\.android\.tools\.build:gradle:\d+\.\d+\.\d+", "com.android.tools.build:gradle:8.9.1", c)
+    if c != orig:
+        with open(gfile, "w", encoding="utf-8") as f:
+            f.write(c)
+
+java_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+for jf in java_files:
+    with open(jf, "r", encoding="utf-8") as f:
+        code = f.read()
+
+    imports = """import android.os.Bundle;
+import android.webkit.WebView;
+import androidx.appcompat.app.AppCompatDelegate;
+"""
+    if "AppCompatDelegate" not in code:
+        code = re.sub(r"(package\s+[\w\.]+;)", r"\1\n\n" + imports, code, count=1)
+
+    on_create = """
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        super.onCreate(savedInstanceState);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            WebView wv = this.bridge.getWebView();
+            wv.setBackgroundColor(0xFF07070A);
+        }
+    }
+"""
+    if "onCreate(" not in code:
+        code = re.sub(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", r"\1\n" + on_create, code, count=1)
+
+    with open(jf, "w", encoding="utf-8") as f:
+        f.write(code)
+EOF
+python3 patch_dark.py
+rm -f patch_dark.py
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+cd android
+chmod +x gradlew
+./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+name: RA-Radio-debug
+path: android/app/build/outputs/apk/debug/app-debug.apk
