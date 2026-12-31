@@ -1,1 +1,111 @@
+name: Build Android APK
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies and build web
+        run: |
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @jofr/capacitor-media-session --legacy-peer-deps
+          npm run build
+
+      - name: Add Android platform
+        run: |
+          rm -rf android
+          npx cap init "RA Radio" "ru.rockataka.radio" --web-dir=dist || true
+          npx cap add android
+
+      - name: Configure light WebView base so CSS invert makes uniform deep black on all phones
+        run: |
+          cat << 'EOF' > patch_dark.py
+          import os, glob, re
+
+          gradle_files = glob.glob('android/**/build.gradle', recursive=True)
+          for gf in gradle_files:
+              with open(gf, 'r', encoding='utf-8') as f:
+                  c = f.read()
+              c = re.sub(r'compileSdk(?:Version)?\s*=?\s*\d+', 'compileSdk = 36', c)
+              c = re.sub(r'targetSdk(?:Version)?\s*=?\s*\d+', 'targetSdk = 35', c)
+              c = c.replace('com.android.tools.build:gradle:8.7.2', 'com.android.tools.build:gradle:8.9.1')
+              with open(gf, 'w', encoding='utf-8') as f:
+                  f.write(c)
+
+          styles_files = glob.glob('android/app/src/main/res/values*/styles.xml', recursive=True)
+          for sf in styles_files:
+              with open(sf, 'r', encoding='utf-8') as f:
+                  sc = f.read()
+              sc = sc.replace('Theme.AppCompat.DayNight.NoActionBar', 'Theme.AppCompat.Light.NoActionBar')
+              with open(sf, 'w', encoding='utf-8') as f:
+                  f.write(sc)
+
+          main_activities = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          for ma in main_activities:
+              with open(ma, 'r', encoding='utf-8') as f:
+                  mc = f.read()
+
+              imports = (
+                  "import android.os.Bundle;\n"
+                  "import android.webkit.WebView;\n"
+                  "import androidx.appcompat.app.AppCompatDelegate;\n"
+              )
+
+              if "import android.os.Bundle;" not in mc:
+                  mc = mc.replace("import com.getcapacitor.BridgeActivity;", imports + "import com.getcapacitor.BridgeActivity;")
+
+              on_create = '''
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                  super.onCreate(savedInstanceState);
+                  try {
+                      WebView wv = getBridge().getWebView();
+                      if (wv != null) {
+                          wv.setBackgroundColor(0xFF07070A);
+                      }
+                  } catch (Exception ignored) {}
+              }
+          '''
+
+              if "onCreate(" not in mc:
+                  mc = mc.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {" + on_create)
+
+              with open(ma, 'w', encoding='utf-8') as f:
+                  f.write(mc)
+          EOF
+          python3 patch_dark.py
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ra-radio-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
