@@ -41,42 +41,148 @@ interface OrderTrack {
 }
 
 export function EtherView() {
-  const { tab, station } = useRadio();
-      useEffect(() => {
-    const handleMessage = async (ev: MessageEvent) => {
-      if (!ev.data || ev.data.type !== "MR24_REQ") return;
-      const { id, method, url, body } = ev.data;
+const { tab, station } = useRadio();
+    return (
+    <section
+      className={cn("view", tab === "ether" && "active")}
+      style={{
+        display: tab === "ether" ? "flex" : "none",
+        flexDirection: "column",
+        gap: "12px",
+        paddingBottom: "84px",
+        width: "100%",
+        overflowX: "hidden",
+      }}
+    >
+      <div
+        className="panel"
+        style={{
+          borderColor: station.theme.glow,
+          boxShadow: `0 10px 30px ${station.theme.glow}`,
+          padding: "12px",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
+            paddingBottom: "8px",
+            borderBottom: `1px solid ${station.theme.glow}`,
+          }}
+        >
+          <span style={{ color: station.theme.accent, fontSize: "15px", fontWeight: 800 }}>
+            СТОЛ ЗАКАЗОВ · {station.name}
+          </span>
+        </div>
+
+        <div
+          style={{
+            width: "100%",
+            height: "700px",
+            borderRadius: "10px",
+            overflow: "hidden",
+            backgroundColor: "#141418",
+          }}
+        >
+          <iframe
+            key={station.id}
+            src={"https://myradio24.com" + "/ru/table/" + encodeURIComponent(station.id)}
+            title="Стол заказов"
+            style={{
+              width: "125%",
+              height: "875px",
+              border: "none",
+              display: "block",
+              transform: "scale(0.8)",
+              transformOrigin: "0 0",
+            }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+
+const [tableHtml, setTableHtml] = useState<string>("");
+  
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadDarkTable = async () => {
+      setTableHtml("");
+      const pageUrl =
+        "https://myradio24.com" +
+        "/ru/table/" +
+        encodeURIComponent(station.id);
+
       try {
-        const res = await CapacitorHttp.request({
-          method: method || "GET",
-          url,
+        const res = await CapacitorHttp.get({
+          url: pageUrl,
           headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "X-Requested-With": "XMLHttpRequest",
-            "Origin": "https://rock-ataka.ru",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
             "Referer": "https://rock-ataka.ru",
           },
-          data: method === "POST" ? body : undefined,
         });
 
-        const text = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
-        (ev.source as Window)?.postMessage(
-          { type: "MR24_RES", id, status: res.status || 200, text },
-          "*"
-        );
+        let html = String(res.data || "");
+          <base href="${pageUrl}">
+                    
+          <base href="https://myradio24.com{encodeURIComponent(station.id)}">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+          <style>
+            * { box-sizing: border-box !important; max-width: 100% !important; }
+            html, body {
+              background: #141418 !important;
+              color: #f4f4f5 !important;
+              margin: 0 !important;
+              padding: 8px !important;
+              overflow-x: hidden !important;
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            }
+            div, table, tr, td, th, form, p, span, li, ul {
+              background-color: transparent !important;
+              color: #e4e4e7 !important;
+              border-color: rgba(255,255,255,0.12) !important;
+            }
+            input, textarea, select {
+              background: #0d0d12 !important;
+              color: #ffffff !important;
+              border: 1px solid rgba(255,255,255,0.18) !important;
+              border-radius: 8px !important;
+              padding: 8px 10px !important;
+            }
+            button, input[type="submit"], input[type="button"] {
+              background: ${station.theme.accent} !important;
+              color: #ffffff !important;
+              border: none !important;
+              border-radius: 8px !important;
+              padding: 9px 14px !important;
+              font-weight: 700 !important;
+            }
+            a { color: ${station.theme.accent} !important; }
+            img { filter: none !important; border-radius: 6px !important; }
+          </style>
+        `;
+
+        if (html.includes("</head>")) {
+          html = html.replace("</head>", darkCss + "</head>");
+        } else {
+          html = darkCss + html;
+        }
+
+        if (!cancelled) setTableHtml(html);
       } catch {
-        (ev.source as Window)?.postMessage(
-          { type: "MR24_RES", id, status: 500, text: "" },
-          "*"
-        );
+        if (!cancelled) setTableHtml("<body style='background:#141418;color:#a1a1aa;padding:16px;'>Ошибка загрузки стола заказов</body>");
       }
     };
 
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, []);
-
-  const src = `./table2.html?radio=${encodeURIComponent(station.id)}&accent=${encodeURIComponent(station.theme.accent)}&glow=${encodeURIComponent(station.theme.glow)}`;
+    loadDarkTable();
+    return () => {
+      cancelled = true;
+    };
+  }, [station.id, station.theme.accent]);
 
   return (
     <section
@@ -120,20 +226,26 @@ export function EtherView() {
             height: "700px",
             borderRadius: "10px",
             overflow: "hidden",
-            backgroundColor: "transparent",
+            backgroundColor: "#141418",
           }}
         >
-          <iframe
-            key={station.id}
-            src={src}
-            title="Стол заказов"
-            style={{
-              width: "100%",
-              height: "100%",
-              border: "none",
-              display: "block",
-            }}
-          />
+          {tableHtml ? (
+            <iframe
+              key={station.id}
+              srcDoc={tableHtml}
+              title="Стол заказов"
+              style={{
+                width: "100%",
+                height: "100%",
+                border: "none",
+                display: "block",
+              }}
+            />
+          ) : (
+            <div style={{ color: "#a1a1aa", textAlign: "center", padding: "40px 12px" }}>
+              Загрузка стола заказов...
+            </div>
+          )}
         </div>
       </div>
     </section>
