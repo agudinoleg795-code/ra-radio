@@ -1,1 +1,177 @@
+name: Build Android APK
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow
+        run: pip install Pillow
+
+      - name: Install dependencies and build web app
+        run: |
+          npm install
+          npm run build
+
+      - name: Install Capacitor and add Android
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -d "android" ]; then
+            npx cap init "Радио Атака" "ru.radioataka.app" --web-dir dist
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure icon, permissions, SDK 36 and WebView
+        run: |
+          python3 - << 'EOF'
+          import os, glob, re
+          from PIL import Image
+
+          for gradle in glob.glob("android/**/build.gradle", recursive=True):
+              with open(gradle, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              txt = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", txt)
+              txt = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", txt)
+              txt = re.sub(r"compileSdk\s+\d+", "compileSdk 36", txt)
+              txt = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 35", txt)
+              txt = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", txt)
+              txt = re.sub(r"targetSdk\s+\d+", "targetSdk 35", txt)
+              txt = re.sub(r"com\.android\.tools\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.7.2", txt)
+              with open(gradle, "w", encoding="utf-8") as f:
+                  f.write(txt)
+
+          app_gradle = "android/app/build.gradle"
+          if os.path.exists(app_gradle):
+              with open(app_gradle, "r", encoding="utf-8") as f:
+                  ag = f.read()
+              if "androidx.webkit:webkit" not in ag:
+                  ag = ag.replace("dependencies {", "dependencies {\n    implementation 'androidx.webkit:webkit:1.12.1'")
+              with open(app_gradle, "w", encoding="utf-8") as f:
+                  f.write(ag)
+
+          icon_candidates = ["src/assets/logo.png", "src/assets/ataka.jpg", "public/icon.png", "room.jpg"]
+          icon_src = next((p for p in icon_candidates if os.path.exists(p)), None)
+          if icon_src:
+              img = Image.open(icon_src).convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              for folder, size in sizes.items():
+                  out_dir = f"android/app/src/main/res/{folder}"
+                  os.makedirs(out_dir, exist_ok=True)
+                  resized = img.resize((size, size), Image.Resampling.LANCZOS)
+                  resized.save(f"{out_dir}/ic_launcher.png")
+                  resized.save(f"{out_dir}/ic_launcher_round.png")
+                  resized.save(f"{out_dir}/ic_launcher_foreground.png")
+
+          for anydpi in glob.glob("android/app/src/main/res/mipmap-anydpi*"):
+              for xml_file in glob.glob(f"{anydpi}/*.xml"):
+                  os.remove(xml_file)
+
+          strings_path = "android/app/src/main/res/values/strings.xml"
+          if os.path.exists(strings_path):
+              with open(strings_path, "r", encoding="utf-8") as f:
+                  st = f.read()
+              st = re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">Радио Атака</string>', st)
+              st = re.sub(r'<string name="title_activity_main">.*?</string>', '<string name="title_activity_main">Радио Атака</string>', st)
+              with open(strings_path, "w", encoding="utf-8") as f:
+                  f.write(st)
+
+          os.makedirs("android/app/src/main/res/xml", exist_ok=True)
+          with open("android/app/src/main/res/xml/network_security_config.xml", "w", encoding="utf-8") as f:
+              f.write('''<?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true">
+                  <trust-anchors>
+                      <certificates src="system" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          ''')
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  mf = f.read()
+              if "android:usesCleartextTraffic" not in mf:
+                  mf = mf.replace("<application", '<application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"')
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(mf)
+
+          main_act = glob.glob("android/app/src/main/**/MainActivity.java", recursive=True)
+          for ma in main_act:
+              patch = '''package ru.radioataka.app;
+
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import androidx.appcompat.app.AppCompatDelegate;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                  super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      WebView wv = this.bridge.getWebView();
+                      WebSettings ws = wv.getSettings();
+                      ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                      ws.setDomStorageEnabled(true);
+                      ws.setJavaScriptEnabled(true);
+                  }
+              }
+          }
+          '''
+              with open(ma, "w", encoding="utf-8") as f:
+                  f.write(patch)
+          EOF
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign Release APK
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          keytool -genkey -v -keystore release.keystore -alias radioataka -keyalg RSA -keysize 2048 -validity 10000 -storepass radioataka123 -keypass radioataka123 -dname "CN=RadioAtaka, OU=Radio, O=RadioAtaka, L=Voronezh, ST=Voronezh, C=RU"
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass pass:radioataka123 --key-pass pass:radioataka123 --out RA-RadioAtaka-RuStore.apk aligned.apk
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA-RadioAtaka-APK
+          path: RA-RadioAtaka-RuStore.apk
