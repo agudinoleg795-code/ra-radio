@@ -37,24 +37,24 @@ jobs:
           python3 -m pip install pillow || true
 
           cat << 'EOF' > setup_android.py
-import os, glob, re
-from PIL import Image
+          import os, glob, re
+          from PIL import Image
 
 for gradle in glob.glob("android/**/build.gradle", recursive=True):
     with open(gradle, "r", encoding="utf-8") as f:
         txt = f.read()
-    txt = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", txt)
-    txt = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", txt)
-    txt = re.sub(r"compileSdk\s+\d+", "compileSdk 36", txt)
-    txt = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 35", txt)
-    txt = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", txt)
-    txt = re.sub(r"targetSdk\s+\d+", "targetSdk 35", txt)
-    txt = re.sub(r"com\.android\.tools\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.9.1", txt)
+        txt = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", txt)
+        txt = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", txt)
+        txt = re.sub(r"compileSdk\s+\d+", "compileSdk 36", txt)
+        txt = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 35", txt)
+        txt = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", txt)
+        txt = re.sub(r"targetSdk\s+\d+", "targetSdk 35", txt)
+        txt = re.sub(r"com\.android\.tools\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.9.1", txt)
     with open(gradle, "w", encoding="utf-8") as f:
         f.write(txt)
 
 icon_candidates = ["src/assets/logo.png", "src/assets/ataka.jpg", "public/icon.png", "icon.png"]
-icon_src = next((p for p in icon_candidates if os.path.exists(p)), None)
+  ююicon_src = next((p for p in icon_candidates if os.path.exists(p)), None)
 if icon_src:
     img = Image.open(icon_src).convert("RGBA")
     sizes = {
