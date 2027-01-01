@@ -1,1 +1,238 @@
+name: Build Android APK
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow
+        run: pip install Pillow
+
+      - name: Install dependencies and build web app
+        run: |
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/browser@6 @jofr/capacitor-media-session@4.0.0 --legacy-peer-deps
+          npm run build
+
+      - name: Install Capacitor and add Android
+        run: |
+          npx cap init "Радио Атака" "ru.rockataka.radio" --web-dir dist || true
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Configure icon, permissions, Dark WebView and SDK 36
+        run: |
+          python3 - << 'EOF'
+          import os, glob, re
+          from PIL import Image, ImageDraw
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  manifest = f.read()
+              perms = [
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+                  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+                  '<uses-permission android:name="android.permission.WAKE_LOCK" />'
+              ]
+              for p in perms:
+                  if p not in manifest:
+                      manifest = manifest.replace("<application", f"    {p}\n    <application", 1)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(manifest)
+
+          build_gradle = "android/app/build.gradle"
+          if os.path.exists(build_gradle):
+              with open(build_gradle, "r", encoding="utf-8") as f:
+                  bg = f.read()
+              bg = re.sub(r'compileSdk(?:Version)?\s*=\s*\d+|compileSdk(?:Version)?\s+\d+', 'compileSdk = 36', bg)
+              bg = re.sub(r'targetSdk(?:Version)?\s*=\s*\d+|targetSdk(?:Version)?\s+\d+', 'targetSdk = 36', bg)
+              if "androidx.webkit:webkit" not in bg:
+                  bg = bg.replace("dependencies {", 'dependencies {\n    implementation "androidx.webkit:webkit:1.12.1"')
+              with open(build_gradle, "w", encoding="utf-8") as f:
+                  f.write(bg)
+
+          vars_gradle = "android/variables.gradle"
+          if os.path.exists(vars_gradle):
+              with open(vars_gradle, "r", encoding="utf-8") as f:
+                  vg = f.read()
+              vg = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 36', vg)
+              vg = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 36', vg)
+              with open(vars_gradle, "w", encoding="utf-8") as f:
+                  f.write(vg)
+
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          if os.path.exists(styles_path):
+              with open(styles_path, "r", encoding="utf-8") as f:
+                  st = f.read()
+              st = st.replace("Theme.AppCompat.Light.NoActionBar", "Theme.AppCompat.DayNight.NoActionBar")
+              st = st.replace("Theme.AppCompat.Light.DarkActionBar", "Theme.AppCompat.DayNight.NoActionBar")
+              with open(styles_path, "w", encoding="utf-8") as f:
+                  f.write(st)
+
+          for ma in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
+              with open(ma, "r", encoding="utf-8") as f:
+                  code = f.read()
+              imports = (
+                  "import android.os.Bundle;\n"
+                  "import android.webkit.WebSettings;\n"
+                  "import android.webkit.WebView;\n"
+                  "import androidx.appcompat.app.AppCompatDelegate;\n"
+                  "import androidx.webkit.WebSettingsCompat;\n"
+                  "import androidx.webkit.WebViewFeature;\n"
+              )
+              if "AppCompatDelegate" not in code:
+                  code = code.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\n" + imports)
+              if "onCreate(" not in code:
+                  on_create = '''
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                  super.onCreate(savedInstanceState);
+                  try {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          WebView wv = this.bridge.getWebView();
+                          wv.setBackgroundColor(android.graphics.Color.parseColor("#07070a"));
+                          WebSettings ws = wv.getSettings();
+                          if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                              WebSettingsCompat.setAlgorithmicDarkeningAllowed(ws, true);
+                          }
+                          if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+                              WebSettingsCompat.setForceDark(ws, WebSettingsCompat.FORCE_DARK_ON);
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+          }'''
+                  code = re.sub(r'\}\s*$', on_create, code)
+              with open(ma, "w", encoding="utf-8") as f:
+                  f.write(code)
+
+          # Поиск исходного логотипа приложения
+          candidates = [
+              "src/assets/ataka.jpg", "src/assets/ataka.png",
+              "public/icon.png", "public/logo.png", "icon.png", "logo.png"
+          ]
+          logo_file = next((p for p in candidates if os.path.exists(p)), None)
+          if not logo_file:
+              for root, _, files in os.walk("src"):
+                  for fn in files:
+                      if "ataka" in fn.lower() or "logo" in fn.lower() or "icon" in fn.lower():
+                          logo_file = os.path.join(root, fn)
+                          break
+                  if logo_file:
+                      break
+
+          if logo_file:
+              src_img = Image.open(logo_file).convert("RGBA")
+
+              def make_square_icon(size, scale=0.72):
+                  canvas = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+                  inner = int(size * scale)
+                  resized = src_img.resize((inner, inner), Image.Resampling.LANCZOS)
+                  offset = (size - inner) // 2
+                  canvas.paste(resized, (offset, offset), resized)
+                  return canvas
+
+              def make_round_icon(size, scale=0.72):
+                  sq = make_square_icon(size, scale)
+                  mask = Image.new("L", (size, size), 0)
+                  draw = ImageDraw.Draw(mask)
+                  draw.ellipse((0, 0, size - 1, size - 1), fill=255)
+                  out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  out.paste(sq, (0, 0), mask)
+                  return out
+
+              def make_foreground_icon(size, scale=0.56):
+                  canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  inner = int(size * scale)
+                  resized = src_img.resize((inner, inner), Image.Resampling.LANCZOS)
+                  offset = (size - inner) // 2
+                  canvas.paste(resized, (offset, offset), resized)
+                  return canvas
+
+              densities = {
+                  "mipmap-mdpi": (48, 108),
+                  "mipmap-hdpi": (72, 162),
+                  "mipmap-xhdpi": (96, 216),
+                  "mipmap-xxhdpi": (144, 324),
+                  "mipmap-xxxhdpi": (192, 432),
+              }
+
+              res_dir = "android/app/src/main/res"
+              for folder, (sz, fg_sz) in densities.items():
+                  dpath = os.path.join(res_dir, folder)
+                  os.makedirs(dpath, exist_ok=True)
+                  make_square_icon(sz).save(os.path.join(dpath, "ic_launcher.png"))
+                  make_round_icon(sz).save(os.path.join(dpath, "ic_launcher_round.png"))
+                  make_foreground_icon(fg_sz).save(os.path.join(dpath, "ic_launcher_foreground.png"))
+
+              bg_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>'''
+              values_dir = os.path.join(res_dir, "values")
+              os.makedirs(values_dir, exist_ok=True)
+              with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+                  f.write(bg_xml)
+
+              for old_fg in glob.glob(os.path.join(res_dir, "drawable*", "*ic_launcher*")):
+                  os.remove(old_fg)
+
+              anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+              os.makedirs(anydpi, exist_ok=True)
+              adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>'''
+              with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+              with open(os.path.join(anydpi, "ic_launcher_round.xml"), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+          EOF
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign Release APK
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          keytool -genkey -v -keystore release.keystore -alias radioataka -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=RadioAtaka, OU=Radio, O=RadioAtaka, L=Voronezh, S=Voronezh, C=RU"
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out RA-RadioAtaka-signed.apk aligned.apk
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA-RadioAtaka-APK
+          path: RA-RadioAtaka-signed.apk
