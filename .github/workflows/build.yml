@@ -1,1 +1,588 @@
+name: Build RuStore APK
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow
+        run: pip install Pillow
+
+      - name: Install dependencies and build web app
+        run: |
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/browser@6 @jofr/capacitor-media-session@4.0.0 --legacy-peer-deps
+          python3 - << 'EOF'
+          import os, re
+          for root, _, files in os.walk("src"):
+              for fn in files:
+                  if fn.endswith((".ts", ".tsx", ".js", ".jsx", ".json")):
+                      p = os.path.join(root, fn)
+                      with open(p, "r", encoding="utf-8") as f:
+                          txt = f.read()
+                      new_txt = re.sub(r'\s*[•·|,/-]\s*Электроника', '', txt, flags=re.IGNORECASE)
+                      new_txt = re.sub(r'Электроника\s*[•·|,/-]\s*', '', new_txt, flags=re.IGNORECASE)
+                      new_txt = re.sub(r'\bЭлектроника\b', '', new_txt, flags=re.IGNORECASE)
+                      if new_txt != txt:
+                          with open(p, "w", encoding="utf-8") as f:
+                              f.write(new_txt)
+          EOF
+          npm run build
+          python3 - << 'EOF'
+          import os, re
+          for root, _, files in os.walk("dist"):
+              for fn in files:
+                  if fn.endswith((".js", ".html", ".css", ".json")):
+                      p = os.path.join(root, fn)
+                      with open(p, "r", encoding="utf-8") as f:
+                          txt = f.read()
+                      new_txt = re.sub(r'\s*[•·|,/-]\s*Электроника', '', txt, flags=re.IGNORECASE)
+                      new_txt = re.sub(r'Электроника\s*[•·|,/-]\s*', '', new_txt, flags=re.IGNORECASE)
+                      new_txt = re.sub(r'\bЭлектроника\b', '', new_txt, flags=re.IGNORECASE)
+                      if new_txt != txt:
+                          with open(p, "w", encoding="utf-8") as f:
+                              f.write(new_txt)
+          EOF
+
+      - name: Install Capacitor and add Android
+        run: |
+          npx cap init "Радио Атака" "ru.rockataka.radio" --web-dir dist || true
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Configure icon, portrait lock, safe status bar, permissions, instant Coal WebView and SDK 34
+        run: |
+          python3 - << 'EOF'
+          import os, glob, re
+          from PIL import Image, ImageDraw
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  manifest = f.read()
+              perms = [
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+                  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+                  '<uses-permission android:name="android.permission.WAKE_LOCK" />'
+              ]
+              for p in perms:
+                  if p not in manifest:
+                      manifest = manifest.replace("<application", "    " + p + chr(10) + "    <application", 1)
+              if "android:usesCleartextTraffic" not in manifest:
+                  manifest = manifest.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+              manifest = re.sub(r'\s*android:screenOrientation="[^"]*"', '', manifest)
+              manifest = re.sub(r'\s*android:resizeableActivity="[^"]*"', '', manifest)
+              manifest = re.sub(r'(<activity\b[^>]*MainActivity[^>]*)(>)', r'\1 android:screenOrientation="locked" android:resizeableActivity="false"\2', manifest)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(manifest)
+
+          build_gradle = "android/app/build.gradle"
+          if os.path.exists(build_gradle):
+              with open(build_gradle, "r", encoding="utf-8") as f:
+                  bg = f.read()
+              bg = re.sub(r'compileSdk(?:Version)?\s*=\s*\d+|compileSdk(?:Version)?\s+\d+', 'compileSdk = 35', bg)
+              bg = re.sub(r'targetSdk(?:Version)?\s*=\s*\d+|targetSdk(?:Version)?\s+\d+', 'targetSdk = 34', bg)
+              if "androidx.webkit:webkit" not in bg:
+                  bg = bg.replace("dependencies {", 'dependencies {' + chr(10) + '    implementation "androidx.webkit:webkit:1.12.1"')
+              with open(build_gradle, "w", encoding="utf-8") as f:
+                  f.write(bg)
+
+          vars_gradle = "android/variables.gradle"
+          if os.path.exists(vars_gradle):
+              with open(vars_gradle, "r", encoding="utf-8") as f:
+                  vg = f.read()
+              vg = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', vg)
+              vg = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 34', vg)
+              with open(vars_gradle, "w", encoding="utf-8") as f:
+                  f.write(vg)
+
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          if os.path.exists(styles_path):
+              with open(styles_path, "r", encoding="utf-8") as f:
+                  st = f.read()
+              st = st.replace("Theme.AppCompat.Light.NoActionBar", "Theme.AppCompat.DayNight.NoActionBar")
+              st = st.replace("Theme.AppCompat.Light.DarkActionBar", "Theme.AppCompat.DayNight.NoActionBar")
+              st = re.sub(r'<item name="android:windowFullscreen">.*?</item>\s*', '', st)
+              st = re.sub(r'<item name="android:windowLayoutInDisplayCutoutMode">.*?</item>\s*', '', st)
+              if "android:statusBarColor" not in st:
+                  st = st.replace("</style>", '    <item name="android:statusBarColor">#07070a</item>' + chr(10) + '    <item name="android:windowLightStatusBar">false</item>' + chr(10) + '    <item name="android:navigationBarColor">#07070a</item>' + chr(10) + '</style>')
+              with open(styles_path, "w", encoding="utf-8") as f:
+                  f.write(st)
+
+          values_v35_dir = "android/app/src/main/res/values-v35"
+          os.makedirs(values_v35_dir, exist_ok=True)
+          styles_v35_path = os.path.join(values_v35_dir, "styles.xml")
+          styles_v35 = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+                  <item name="android:statusBarColor">#07070a</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:navigationBarColor">#07070a</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">@null</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+                  <item name="android:statusBarColor">#07070a</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:navigationBarColor">#07070a</item>
+              </style>
+          </resources>"""
+          with open(styles_v35_path, "w", encoding="utf-8") as f:
+              f.write(styles_v35)
+
+          java_template = """__PKG_LINE__
+
+          import android.content.pm.ActivityInfo;
+          import android.content.res.Configuration;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.Window;
+          import android.view.WindowManager;
+          import android.webkit.CookieManager;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import androidx.appcompat.app.AppCompatDelegate;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import androidx.webkit.WebSettingsCompat;
+          import androidx.webkit.WebViewFeature;
+          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebViewClient;
+          import java.io.ByteArrayInputStream;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.HashMap;
+          import java.util.Map;
+
+          public class MainActivity extends BridgeActivity {
+              private static final String COAL_CSS =
+                  ":root, html, body { color-scheme: dark !important; background: #07070a !important; background-color: #07070a !important; color: #f2f2f2 !important; }" +
+                  "html, body { margin: 0 !important; padding: 8px 10px !important; text-align: left !important; min-height: 100% !important; }" +
+                  "body > *, div, section, article, main, header, footer, center, form, table, tbody, thead, tfoot, tr, td, th, ul, ol, li, dl, dt, dd, fieldset, blockquote { background: #07070a !important; background-color: #07070a !important; color: #f2f2f2 !important; border-color: #24242e !important; }" +
+                  "p, span, font, b, strong, i, em, small, label, h1, h2, h3, h4, h5, h6 { background: transparent !important; background-color: transparent !important; color: #f2f2f2 !important; }" +
+                  "table { width: 100% !important; max-width: 100% !important; border-collapse: collapse !important; }" +
+                  "td, th { padding: 4px 3px !important; vertical-align: middle !important; }" +
+                  "img { width: 52px !important; height: 52px !important; min-width: 52px !important; object-fit: cover !important; border-radius: 6px !important; background: transparent !important; filter: none !important; }" +
+                  "input[type=text], input:not([type=submit]):not([type=button]):not([type=hidden]), select, textarea { display: block !important; background: #14141c !important; background-color: #14141c !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; border: 1px solid #333342 !important; border-radius: 6px !important; padding: 7px 9px !important; margin-top: 3px !important; margin-bottom: 6px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }" +
+                  "textarea { min-height: 64px !important; margin-top: 4px !important; }" +
+                  ".ra-comment-label { display: block !important; width: 100% !important; margin-top: 10px !important; margin-bottom: 4px !important; padding: 0 !important; font-size: 13px !important; font-weight: 600 !important; color: #f2f2f2 !important; text-align: left !important; clear: both !important; }" +
+                  "button, input[type=submit], input[type=button] { display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; background: #1d1d26 !important; background-color: #1d1d26 !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; border: 1px solid #444455 !important; border-radius: 6px !important; padding: 9px 14px !important; margin-top: 4px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; font-weight: 700 !important; line-height: 1.2 !important; }" +
+                  "a { color: #ff5555 !important; text-decoration: none !important; }";
+
+              private static final String COAL_SCRIPT =
+                  "<script id='ra-coal-script'>" +
+                  "(function(){" +
+                  "  function ensureCommentLabel(){" +
+                  "    var tas = document.querySelectorAll('textarea');" +
+                  "    for(var i=0;i<tas.length;i++){" +
+                  "      var ta = tas[i];" +
+                  "      if(!ta.getAttribute('placeholder')){" +
+                  "        ta.setAttribute('placeholder', 'Комментарий / привет в эфир');" +
+                  "      }" +
+                  "      if(!ta.previousElementSibling || !ta.previousElementSibling.classList.contains('ra-comment-label')){" +
+                  "        var lbl = document.createElement('div');" +
+                  "        lbl.className = 'ra-comment-label';" +
+                  "        lbl.textContent = 'Комментарий:';" +
+                  "        if(ta.parentNode){ ta.parentNode.insertBefore(lbl, ta); }" +
+                  "      }" +
+                  "    }" +
+                  "  }" +
+                  "  ensureCommentLabel();" +
+                  "  document.addEventListener('DOMContentLoaded', ensureCommentLabel);" +
+                  "  window.addEventListener('load', ensureCommentLabel);" +
+                  "  if(typeof MutationObserver !== 'undefined'){" +
+                  "    var mo = new MutationObserver(ensureCommentLabel);" +
+                  "    mo.observe(document.documentElement || document, { childList: true, subtree: true });" +
+                  "  }" +
+                  "  setInterval(ensureCommentLabel, 450);" +
+                  "})();" +
+                  "</script>";
+
+              private void lockPortraitStrict() {
+                  try {
+                      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  lockPortraitStrict();
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                  super.onCreate(savedInstanceState);
+                  applySafeSystemBars();
+                  configureCoalWebView();
+              }
+
+              @Override
+              public void onConfigurationChanged(Configuration newConfig) {
+                  super.onConfigurationChanged(newConfig);
+                  lockPortraitStrict();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      lockPortraitStrict();
+                  }
+              }
+
+              private void configureCoalWebView() {
+                  try {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          WebView wv = this.bridge.getWebView();
+                          wv.setBackgroundColor(Color.parseColor("#07070a"));
+                          WebSettings ws = wv.getSettings();
+                          ws.setJavaScriptEnabled(true);
+                          ws.setDomStorageEnabled(true);
+                          ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
+                          ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                          ws.setAllowContentAccess(true);
+
+                          CookieManager cm = CookieManager.getInstance();
+                          cm.setAcceptCookie(true);
+                          cm.setAcceptThirdPartyCookies(wv, true);
+
+                          applyForceDarkSettings(ws);
+
+                          wv.setWebViewClient(new BridgeWebViewClient(this.bridge) {
+                              @Override
+                              public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                                  try {
+                                      String urlStr = request.getUrl().toString();
+                                      String host = request.getUrl().getHost();
+                                      String path = request.getUrl().getPath();
+                                      String lower = (path != null ? path : urlStr).toLowerCase();
+                                      boolean isTablePage = host != null && host.contains("myradio24.") && "GET".equalsIgnoreCase(request.getMethod()) && lower.contains("/table/");
+
+                                      if (isTablePage) {
+                                          String currentUrl = urlStr;
+                                          HttpURLConnection conn = null;
+                                          int redirects = 0;
+                                          while (redirects < 5) {
+                                              URL url = new URL(currentUrl);
+                                              conn = (HttpURLConnection) url.openConnection();
+                                              conn.setRequestMethod("GET");
+                                              conn.setInstanceFollowRedirects(false);
+                                              conn.setConnectTimeout(10000);
+                                              conn.setReadTimeout(10000);
+                                              String ua = request.getRequestHeaders().get("User-Agent");
+                                              if (ua != null) conn.setRequestProperty("User-Agent", ua);
+                                              String ref = request.getRequestHeaders().get("Referer");
+                                              conn.setRequestProperty("Referer", ref != null ? ref : "https://myradio24.com/");
+                                              String ck = CookieManager.getInstance().getCookie(currentUrl);
+                                              if (ck == null) ck = request.getRequestHeaders().get("Cookie");
+                                              if (ck != null) conn.setRequestProperty("Cookie", ck);
+
+                                              int code = conn.getResponseCode();
+                                              if (code == HttpURLConnection.HTTP_MOVED_TEMP || code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
+                                                  String loc = conn.getHeaderField("Location");
+                                                  conn.disconnect();
+                                                  if (loc == null) break;
+                                                  currentUrl = new URL(new URL(currentUrl), loc).toString();
+                                                  redirects++;
+                                                  continue;
+                                              }
+                                              break;
+                                          }
+
+                                          if (conn != null) {
+                                              int status = conn.getResponseCode();
+                                              String cType = conn.getContentType();
+                                              InputStream in = (status >= 400) ? conn.getErrorStream() : conn.getInputStream();
+                                              if (in != null) {
+                                                  ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                                                  byte[] data = new byte[4096];
+                                                  int nRead;
+                                                  while ((nRead = in.read(data, 0, data.length)) != -1) {
+                                                      buffer.write(data, 0, nRead);
+                                                  }
+                                                  in.close();
+                                                  conn.disconnect();
+
+                                                  String charset = "UTF-8";
+                                                  if (cType != null && cType.toLowerCase().contains("windows-1251")) {
+                                                      charset = "windows-1251";
+                                                  }
+                                                  String bodyText = buffer.toString(charset);
+
+                                                  String coalHead = "<meta name='color-scheme' content='dark'><style id='ra-coal-inject'>" + COAL_CSS + "</style>" + COAL_SCRIPT;
+                                                  if (bodyText.toLowerCase().contains("</head>")) {
+                                                      bodyText = bodyText.replaceFirst("(?i)</head>", coalHead + "</head>");
+                                                  } else if (bodyText.toLowerCase().contains("<body")) {
+                                                      bodyText = bodyText.replaceFirst("(?i)<body", coalHead + "<body");
+                                                  } else {
+                                                      bodyText = coalHead + bodyText;
+                                                  }
+
+                                                  Map<String, String> headers = new HashMap<>();
+                                                  headers.put("Cache-Control", "no-store, no-cache, must-revalidate");
+                                                  return new WebResourceResponse(
+                                                      "text/html",
+                                                      "UTF-8",
+                                                      200,
+                                                      "OK",
+                                                      headers,
+                                                      new ByteArrayInputStream(bodyText.getBytes(StandardCharsets.UTF_8))
+                                                  );
+                                              }
+                                              conn.disconnect();
+                                          }
+                                      }
+                                  } catch (Exception ignored) {}
+                                  return super.shouldInterceptRequest(view, request);
+                              }
+
+                              @Override
+                              public void onPageFinished(WebView view, String url) {
+                                  super.onPageFinished(view, url);
+                                  injectCoalIntoFrames(view);
+                              }
+
+                              @Override
+                              public void onLoadResource(WebView view, String url) {
+                                  super.onLoadResource(view, url);
+                                  if (url != null && url.contains("myradio24.")) {
+                                      injectCoalIntoFrames(view);
+                                  }
+                              }
+                          });
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private void injectCoalIntoFrames(WebView wv) {
+                  try {
+                      String js = "(function(){" +
+                          "var css = " + org.json.JSONObject.quote(COAL_CSS) + ";" +
+                          "function applyDoc(doc){" +
+                          "  if(!doc) return;" +
+                          "  try{" +
+                          "    if(doc.documentElement){" +
+                          "      doc.documentElement.style.setProperty('background','#07070a','important');" +
+                          "      doc.documentElement.style.setProperty('background-color','#07070a','important');" +
+                          "      doc.documentElement.style.setProperty('color-scheme','dark','important');" +
+                          "    }" +
+                          "    if(doc.body){" +
+                          "      doc.body.style.setProperty('background','#07070a','important');" +
+                          "      doc.body.style.setProperty('background-color','#07070a','important');" +
+                          "      doc.body.style.setProperty('color','#f2f2f2','important');" +
+                          "    }" +
+                          "    var st = doc.getElementById('ra-coal-inject');" +
+                          "    if(!st){" +
+                          "      st = doc.createElement('style');" +
+                          "      st.id = 'ra-coal-inject';" +
+                          "      st.textContent = css;" +
+                          "      (doc.head || doc.documentElement).appendChild(st);" +
+                          "    }" +
+                          "    var tas = doc.querySelectorAll('textarea');" +
+                          "    for(var j=0;j<tas.length;j++){" +
+                          "      var ta = tas[j];" +
+                          "      if(!ta.getAttribute('placeholder')){ ta.setAttribute('placeholder', 'Комментарий / привет в эфир'); }" +
+                          "      if(!ta.previousElementSibling || !ta.previousElementSibling.classList.contains('ra-comment-label')){" +
+                          "        var lbl = doc.createElement('div');" +
+                          "        lbl.className = 'ra-comment-label';" +
+                          "        lbl.textContent = 'Комментарий:';" +
+                          "        if(ta.parentNode){ ta.parentNode.insertBefore(lbl, ta); }" +
+                          "      }" +
+                          "    }" +
+                          "  }catch(e){}" +
+                          "}" +
+                          "var frames = document.querySelectorAll('iframe');" +
+                          "for(var i=0;i<frames.length;i++){" +
+                          "  try{ applyDoc(frames[i].contentDocument); }catch(e){}" +
+                          "}" +
+                          "})();";
+                      wv.evaluateJavascript(js, null);
+                  } catch (Exception ignored) {}
+              }
+
+              private void applyForceDarkSettings(WebSettings ws) {
+                  try {
+                      if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+                          WebSettingsCompat.setForceDark(ws, WebSettingsCompat.FORCE_DARK_ON);
+                      }
+                      if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
+                          WebSettingsCompat.setForceDarkStrategy(ws, WebSettingsCompat.DARK_STRATEGY_USER_AGENT_DARKENING_ONLY);
+                      }
+                      if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                          WebSettingsCompat.setAlgorithmicDarkeningAllowed(ws, true);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public void onStart() {
+                  lockPortraitStrict();
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                  super.onStart();
+                  applySafeSystemBars();
+                  try {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          WebView wv = this.bridge.getWebView();
+                          wv.setBackgroundColor(Color.parseColor("#07070a"));
+                          applyForceDarkSettings(wv.getSettings());
+                          injectCoalIntoFrames(wv);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  lockPortraitStrict();
+              }
+
+              private void applySafeSystemBars() {
+                  try {
+                      Window window = getWindow();
+                      window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                      WindowCompat.setDecorFitsSystemWindows(window, true);
+                      window.setStatusBarColor(Color.parseColor("#07070a"));
+                      window.setNavigationBarColor(Color.parseColor("#07070a"));
+                      WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+                      if (controller != null) {
+                          controller.setAppearanceLightStatusBars(false);
+                          controller.setAppearanceLightNavigationBars(false);
+                      }
+                  } catch (Exception ignored) {}
+              }
+          }
+          """
+
+          for ma in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
+              with open(ma, "r", encoding="utf-8") as f:
+                  code = f.read()
+              pkg_match = re.search(r'package\s+[\w.]+;', code)
+              pkg_line = pkg_match.group(0) if pkg_match else "package ru.rockataka.radio;"
+              new_java = java_template.replace("__PKG_LINE__", pkg_line)
+              with open(ma, "w", encoding="utf-8") as f:
+                  f.write(new_java)
+
+          logo_file = "src/assets/logo.png"
+          if os.path.exists(logo_file):
+              src_img = Image.open(logo_file).convert("RGBA")
+
+              def make_square_icon(size, scale=1.0):
+                  canvas = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+                  inner = int(size * scale)
+                  resized = src_img.resize((inner, inner), Image.Resampling.LANCZOS)
+                  offset = (size - inner) // 2
+                  canvas.paste(resized, (offset, offset), resized)
+                  return canvas
+
+              def make_round_icon(size, scale=1.0):
+                  sq = make_square_icon(size, scale)
+                  mask = Image.new("L", (size, size), 0)
+                  draw = ImageDraw.Draw(mask)
+                  draw.ellipse((0, 0, size - 1, size - 1), fill=255)
+                  out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  out.paste(sq, (0, 0), mask)
+                  return out
+
+              def make_foreground_icon(size, scale=0.76):
+                  canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  inner = int(size * scale)
+                  resized = src_img.resize((inner, inner), Image.Resampling.LANCZOS)
+                  offset = (size - inner) // 2
+                  canvas.paste(resized, (offset, offset), resized)
+                  return canvas
+
+              res_dir = "android/app/src/main/res"
+
+              for old_file in glob.glob(os.path.join(res_dir, "**", "*ic_launcher*"), recursive=True):
+                  if os.path.isfile(old_file):
+                      os.remove(old_file)
+
+              densities = {
+                  "mipmap-mdpi": (48, 108),
+                  "mipmap-hdpi": (72, 162),
+                  "mipmap-xhdpi": (96, 216),
+                  "mipmap-xxhdpi": (144, 324),
+                  "mipmap-xxxhdpi": (192, 432),
+              }
+
+              for folder, (sz, fg_sz) in densities.items():
+                  dpath = os.path.join(res_dir, folder)
+                  os.makedirs(dpath, exist_ok=True)
+                  make_square_icon(sz).save(os.path.join(dpath, "ic_launcher.png"))
+                  make_round_icon(sz).save(os.path.join(dpath, "ic_launcher_round.png"))
+                  make_foreground_icon(fg_sz).save(os.path.join(dpath, "ic_launcher_foreground.png"))
+
+              bg_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>"""
+              values_dir = os.path.join(res_dir, "values")
+              os.makedirs(values_dir, exist_ok=True)
+              with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+                  f.write(bg_xml)
+
+              anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+              os.makedirs(anydpi, exist_ok=True)
+              adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>"""
+              with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+              with open(os.path.join(anydpi, "ic_launcher_round.xml"), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+          EOF
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign Release APK for RuStore
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          keytool -genkey -v -keystore rustore-release.keystore -alias radioataka -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=RadioAtaka, OU=Radio, O=RadioAtaka, L=Voronezh, S=Voronezh, C=RU"
+          "$BUILD_TOOLS/apksigner" sign --ks rustore-release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out RA-RadioAtaka-rustore.apk aligned.apk
+
+      - name: Upload RuStore APK and Keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA-RadioAtaka-RuStore
+          path: |
+            RA-RadioAtaka-rustore.apk
+            rustore-release.keystore
