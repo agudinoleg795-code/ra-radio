@@ -60,7 +60,7 @@ export const STATIONS: Record<StationId, StationConfig> = {
     shortName: "SZ",
     name: "SiNTEZI",
     tagline: "ХИТЫ И ЭКСКЛЮЗИВЫ · 24/7",
-    genre: "Современные хиты · Электроника · Миксы",
+    genre: "Современные хиты · Миксы",
     description: "Актуальные треки, эксклюзивные ремиксы, сэмплированная музыка и стильный саунд круглосуточно.",
     stream128: STREAM_HOST + "sintezi",
     stream96: STREAM_HOST + "sintezi_128",
